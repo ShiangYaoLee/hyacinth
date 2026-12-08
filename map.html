@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>臺北站點地圖｜HYACINTH 循環美妝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- 街道地圖：Leaflet + Esri World Light Gray 底圖（免金鑰）（需連網；離線時自動改用示意地圖） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="page-hero" style="padding-bottom:20px">
+      <div class="container">
+        <span class="eyebrow">M4 · Station Map</span>
+        <h1><span class="it">Find your nearest refill.</span>臺北站點</h1>
+        <p><b style="color:var(--moss)">● 合作門市</b>可以試色、取貨換瓶、歸還；<b style="color:var(--sage)">○ 純回收站</b>只能歸還空瓶，設在捷運站與校園，順路就能還。</p>
+      </div>
+    </section>
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="toolbar">
+          <div class="seg" id="type-seg" role="tablist" aria-label="站點類型">
+            <button data-t="all" class="on">全部</button>
+            <button data-t="store">合作門市（可試色）</button>
+            <button data-t="recycle">純回收站（僅歸還）</button>
+          </div>
+          <span class="small muted">站點與回收箱狀態為模擬資料</span>
+        </div>
+        <div class="map-layout">
+          <div class="map-box geo">
+            <div class="map-stage">
+            <div id="leaflet" aria-label="臺北市服務站點地圖"></div>
+            <!-- 左上：我的位置 -->
+            <div class="map-overlay top">
+              <span class="small muted">我現在在</span>
+              <div class="loc-row">
+                <span class="me-dot" aria-hidden="true"></span>
+                <select id="me" class="loc-select" aria-label="選擇目前位置"></select>
+              </div>
+            </div>
+            <!-- 下方：選取站點資訊（參考 Uber 底部卡） -->
+            <div class="map-overlay bottom" id="sel-card" hidden></div>
+            <!-- 離線備援：示意地圖 -->
+            <svg viewBox="0 0 600 560" id="map-svg" role="img" aria-label="臺北市服務站點示意地圖" hidden>
+              <rect width="600" height="560" fill="#ECE9E2"/>
+              <path d="M150 40 L250 28 L330 60 L380 120 L470 130 L540 190 L580 270 L560 340 L500 380 L450 420 L420 520 L360 540 L300 470 L250 440 L200 430 L140 410 L120 350 L130 280 L150 200 L140 120 Z" fill="#F7F5F0" stroke="#D2CBC1" stroke-width="1.5"/>
+              <path d="M110 30 C 140 120, 120 200, 135 280 S 130 380, 160 420" stroke="#D5DBD6" stroke-width="10" fill="none" stroke-linecap="round"/>
+              <path d="M590 250 C 520 240, 480 220, 430 230 S 340 200, 300 205 S 210 190, 140 175" stroke="#D5DBD6" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <g id="d-labels" font-family="Noto Sans TC, sans-serif" font-size="13" fill="#A8A594" text-anchor="middle"></g>
+              <g id="pins"></g>
+            </svg>
+            </div>
+            <div class="map-legend">
+              <span><i class="legend-dot" style="background:var(--moss)"></i>合作門市：試色・換瓶・歸還</span>
+              <span><i class="legend-dot" style="border:2.5px solid var(--sage);background:#fff"></i>純回收站：僅歸還</span>
+              <span><i class="legend-dot" style="border:2.5px solid var(--warn);background:#fff"></i>即將額滿</span>
+              <span id="attr" class="small" style="margin-left:auto"></span>
+            </div>
+          </div>
+          <div>
+            <p class="small muted" id="count" style="margin-bottom:10px"></p>
+            <div class="station-list" id="list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/map.js"></script>
+</body>
+</html>

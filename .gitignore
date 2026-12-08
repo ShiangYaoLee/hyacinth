@@ -1,0 +1,4 @@
+# 使用者提供的原始大圖（中文檔名）不上傳；網站只用裁切壓縮後的英文檔名
+assets/img/*
+!assets/img/[a-z0-9]*
+assets/img/logo_*

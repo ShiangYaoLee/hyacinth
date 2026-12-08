@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>美妝品｜HYACINTH 循環美妝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">M3 · Catalog & Refill</span>
+        <h1>美妝品</h1>
+        <p>所有品項都裝在康寧玻璃瓶身，搭配可替換的模組瓶頭。第一次用請先到門市試色；已經在用的，直接預約換瓶。</p>
+      </div>
+    </section>
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="toolbar">
+          <div class="chips" id="cat-filter" role="group" aria-label="品項分類"></div>
+          <div class="chips" id="head-filter" role="group" aria-label="瓶頭"></div>
+        </div>
+        <div class="products" id="products"></div>
+      </div>
+    </section>
+  </main>
+  <div class="drawer-backdrop" id="dbd"></div>
+  <aside class="drawer" id="drawer" aria-label="商品詳情" aria-hidden="true">
+    <div class="drawer-head"><span class="eyebrow" style="margin:0" id="d-cat"></span><button class="close-x" id="d-close" aria-label="關閉">×</button></div>
+    <div class="drawer-body" id="d-body"></div>
+  </aside>
+  <footer id="site-footer"></footer>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const f = { cat: 'all', head: 'all' };
+    const cats = { all: '全部', ...HY.CATS };
+    const heads = { all: '所有瓶頭', ...Object.fromEntries(Object.entries(HY.HEADS).map(([k, v]) => [k, v.name])) };
+    HY.$('#cat-filter').innerHTML = Object.entries(cats).map(([k, v]) => `<button class="chip ${k === 'all' ? 'on' : ''}" data-k="${k}">${v}</button>`).join('');
+    HY.$('#head-filter').innerHTML = `<select class="input" id="head-sel" style="padding:8px 12px;border-radius:999px" aria-label="瓶頭篩選">${Object.entries(heads).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>`;
+    HY.$('#cat-filter').addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      HY.$$('#cat-filter .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); f.cat = b.dataset.k; render();
+    });
+    HY.$('#head-sel').addEventListener('change', e => { f.head = e.target.value; render(); });
+
+    function render() {
+      const list = HY.PRODUCTS.filter(p => (f.cat === 'all' || p.cat === f.cat) && (f.head === 'all' || p.head === f.head));
+      HY.$('#products').innerHTML = list.length ? list.map(p => `
+        <button class="p-card" data-id="${p.id}">
+          <div class="shot"><span class="tag">${HY.HEADS[p.head].name}</span>${HY.productImg(p)}</div>
+          <div class="info">
+            <span class="cat">${HY.CATS[p.cat]}</span>
+            <span class="pname">${p.name}</span>
+            <span class="swatches">${p.shades.map(s => `<i style="background:${s.color}" title="${s.name}"></i>`).join('')}</span>
+            <span class="bottom"><span class="price">${HY.nt(p.sizes[0].price)} 起</span><span class="rating">★ ${p.rating}（${p.count}）</span></span>
+          </div>
+        </button>`).join('') : '<div class="empty" style="grid-column:1/-1">沒有符合條件的品項，換個篩選試試。</div>';
+    }
+    HY.$('#products').addEventListener('click', e => { const c = e.target.closest('.p-card'); if (c) open(c.dataset.id); });
+
+    const drawer = HY.$('#drawer'), bd = HY.$('#dbd');
+    function close() { drawer.classList.remove('open'); bd.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
+    HY.$('#d-close').addEventListener('click', close); bd.addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+    function open(id) {
+      const p = HY.product(id); const st = HY.load();
+      let shade = p.shades[0], size = p.sizes[0];
+      HY.$('#d-cat').textContent = HY.CATS[p.cat] + ' · ' + p.en;
+      const body = HY.$('#d-body');
+      const reviews = HY.REVIEWS.default;
+      const holds = st.bottles.some(b => b.product === p.id);
+      const plan = HY.PLANS[st.plan];
+      function draw() {
+        body.innerHTML = `
+          <div class="pd-photo">${HY.productImg(p)}<span class="cap">${size.ml} ml</span></div>
+          <div class="badges">
+            <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6"/></svg><span><b>康寧玻璃材質</b><br>Gorilla® Glass</span></div>
+            <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><b>高溫醫療級消毒</b><br>121°C 履歷可查</span></div>
+          </div>
+          <h2 style="font-size:1.6rem;margin-bottom:4px">${p.name}</h2>
+          <p class="muted small">★ ${p.rating}・${p.count} 則評價・累計循環 ${p.cycles.toLocaleString()} 次</p>
+          <p>${p.desc}</p>
+          <div class="form-row"><label>色號：${shade.name}</label>
+            <div class="chips" id="pd-shades">${p.shades.map((s, k) => `<button class="chip ${s === shade ? 'on' : ''}" data-k="${k}"><span class="dot" style="background:${s.color}"></span>${s.name}</button>`).join('')}</div></div>
+          <div class="form-row"><label>容量</label>
+            <div class="chips" id="pd-sizes">${p.sizes.map((z, k) => `<button class="chip ${z === size ? 'on' : ''}" data-k="${k}">${z.ml} ml・${HY.nt(z.price)}</button>`).join('')}</div></div>
+          <div class="calc-box small">
+            <div class="line-item"><span>按次</span><span>內容物 ${HY.nt(size.price)}＋押金 ${HY.nt(HY.DEPOSIT.body + HY.DEPOSIT.head)}（可退）</span></div>
+            <div class="line-item"><span>月訂閱會員</span><span>可用每月內容物額度折抵、免押金</span></div>
+            <div class="line-item"><span>搭配瓶頭</span><span>${HY.HEADS[p.head].name}（可單獨更換）</span></div>
+          </div>
+          <div class="cta-split">
+            <button class="btn btn-block" id="pd-book">預約到店換瓶（選門市與時段）</button>
+            <a class="btn btn-ghost btn-block" href="map.html?type=store">第一次用？先去門市試色</a>
+            <span class="hint">${holds ? '你手上已有這支瓶身，帶空瓶到店即可直接換新。' : '還沒試過色號？到可試色的合作門市，確認適合再帶走，不需先付款。'}${plan.credit ? ` 你的${plan.name}方案本月額度可折抵。` : ''}</span>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:28px 0">
+          <h3>使用者評價</h3>
+          <div class="rating-sum"><strong>${p.rating}</strong><span class="muted small">／5・${p.count} 則・依膚質篩選</span></div>
+          <div class="chips" style="margin-bottom:14px" id="skin-f">${['全部', '乾肌', '油肌', '混合肌', '敏感'].map((s, k) => `<button class="chip ${k === 0 ? 'on' : ''}">${s}</button>`).join('')}</div>
+          <div class="grid" style="gap:12px" id="pd-reviews"></div>`;
+        HY.$('#pd-shades', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { shade = p.shades[+b.dataset.k]; draw(); } });
+        HY.$('#pd-sizes', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { size = p.sizes[+b.dataset.k]; draw(); } });
+        HY.$('#pd-book', body).addEventListener('click', () => HY.openBooking({ productId: p.id, shade: shade.name, size: size.ml }));
+        const drawReviews = skin => {
+          const list = reviews.filter(r => skin === '全部' || r.skin.includes(skin));
+          HY.$('#pd-reviews', body).innerHTML = list.length ? list.map(r => `
+            <article class="review" style="padding:18px">
+              <div class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+              <p>${HY.esc(r.text)}</p>
+              <div class="meta">${r.skin.map(s => `<span class="tag">${s}</span>`).join('')}<span class="tag tag-olive">已循環 ${r.cycles} 次</span><span class="tag">${r.name}</span></div>
+            </article>`).join('') : '<div class="empty">這個膚質還沒有評價。</div>';
+        };
+        HY.$('#skin-f', body).addEventListener('click', e => {
+          const b = e.target.closest('.chip'); if (!b) return;
+          HY.$$('#skin-f .chip', body).forEach(c => c.classList.remove('on')); b.classList.add('on'); drawReviews(b.textContent);
+        });
+        drawReviews('全部');
+      }
+      draw();
+      drawer.classList.add('open'); bd.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); drawer.scrollTop = 0;
+    }
+    render();
+    const pre = HY.param('p'); if (pre && HY.product(pre)) open(pre);
+  });
+  </script>
+</body>
+</html>

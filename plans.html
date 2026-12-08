@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>方案與訂閱｜HYACINTH 循環美妝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">M0 · Plans</span>
+        <h1>先試再訂，沒有綁約</h1>
+        <p>第一次來，建議先用「按次」到門市試色；用得順手、每月都會補貨，再升級成月訂閱，免押金又含內容物額度。</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:12px">
+      <div class="container"><div class="plans" id="plan-cards"></div></div>
+    </section>
+
+    <!-- 試算器 -->
+    <section class="section" style="background:var(--bg-2)">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Calculator</span>
+          <h2>哪個方案對我最省？</h2>
+          <p class="muted">拉動滑桿，依你每月的使用習慣比較三種方案的月支出。</p>
+        </div>
+        <div class="calc">
+          <div class="card">
+            <div class="field">
+              <label for="c-items">同時使用的品項數 <output id="o-items">2</output></label>
+              <input id="c-items" type="range" min="1" max="4" value="2">
+              <span class="small muted">例如：粉底＋精華 = 2 項</span>
+            </div>
+            <div class="field">
+              <label for="c-swaps">每月換瓶次數 <output id="o-swaps">2</output></label>
+              <input id="c-swaps" type="range" min="1" max="5" value="2">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="c-price">平均每瓶內容物價格 <output id="o-price">NT$450</output></label>
+              <input id="c-price" type="range" min="300" max="800" step="10" value="450">
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:20px">每月預估支出</h3>
+            <div class="calc-bars" id="calc-bars"></div>
+            <div class="calc-verdict" id="calc-verdict"></div>
+            <p class="small muted" style="margin:14px 0 0">＊押金依品項數計算（每組 NT$380；輕享 1 組、全享 3 組免押金），歸還後全額退回，不計入月支出。按次與超出免費次數的換瓶，每次收消毒服務費 NT$50；超出額度的內容物按原價計算。所有價格皆為示意。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 比較表 -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head"><span class="eyebrow">Compare</span><h2>方案完整比較</h2></div>
+        <div class="table-wrap">
+          <table class="compare">
+            <thead><tr><th></th><th>按次</th><th class="hl">輕享 NT$399／月</th><th>全享 NT$899／月</th></tr></thead>
+            <tbody>
+              <tr><th>適合</th><td>第一次嘗試、偶爾使用</td><td class="hl">固定 1 項主力品</td><td>2–3 項日常品、重度使用</td></tr>
+              <tr><th>瓶身押金</th><td>NT$300／瓶身、NT$80／瓶頭</td><td class="hl">1 組免押金</td><td>3 組免押金</td></tr>
+              <tr><th>內容物</th><td>依品項與容量按量計費</td><td class="hl">每月 NT$450 額度</td><td>每月 NT$1,000 額度</td></tr>
+              <tr><th>換瓶</th><td>每次消毒服務費 NT$50</td><td class="hl">每月 1 次免服務費、免排隊</td><td>不限次數免服務費（合理使用）</td></tr>
+              <tr><th>試色</th><td>門市一般試色</td><td class="hl">門市一般試色</td><td>試色優先預約、新色搶先試</td></tr>
+              <tr><th>遺失</th><td>從押金扣除</td><td class="hl">從押金扣除</td><td>每年 1 次瓶頭遺失免扣款</td></tr>
+              <tr><th>取消</th><td>—</td><td class="hl">隨時取消，當期結束歸還瓶身即結清</td><td>隨時取消，當期結束歸還瓶身即結清</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" style="padding-top:0">
+      <div class="container" style="max-width:820px">
+        <div class="section-head"><span class="eyebrow">FAQ</span><h2>常見問題</h2></div>
+        <details class="faq"><summary>別人用過的瓶子，真的乾淨嗎？</summary>
+          <p>每支瓶身與瓶頭都會拆解、預洗，再以 121°C 高溫高壓蒸氣滅菌 20 分鐘，逐支檢查並抽驗菌落數。你拿到的瓶身都有消毒履歷編號，可以在「我的瓶身」查詢消毒日期與循環次數。</p></details>
+        <details class="faq"><summary>還沒試過色號，一定要先訂閱嗎？</summary>
+          <p>不用。我們建議第一次先填 30 秒問卷，拿「門市試色推薦卡」到合作門市試色，確認適合後再以按次方式帶走，完全不需要先在線上付款。</p></details>
+        <details class="faq"><summary>押金什麼時候退？</summary>
+          <p>在門市或純回收站掃碼歸還後，系統會立即結算：押金可以選擇全額退回原付款方式（約 3–5 個工作天），或直接轉為下次換瓶折抵金。</p></details>
+        <details class="faq"><summary>出差太久忘了還，會被罰嗎？</summary>
+          <p>不會有罰金。空瓶持有超過 30 天我們會提醒一次最近的歸還站點；超過 60 天才會視同遺失，從押金中扣除對應金額，並在網站上透明列出明細。</p></details>
+        <details class="faq"><summary>瓶頭弄丟了怎麼辦？</summary>
+          <p>到「我的瓶身」點選該瓶身的「登記遺失」，勾選遺失的瓶頭或整組瓶身，系統會即時顯示扣除額與剩餘退還額，確認後即可結案。全享方案每年享 1 次瓶頭遺失免扣款。</p></details>
+        <details class="faq"><summary>月訂閱可以隨時取消嗎？</summary>
+          <p>可以，沒有綁約。取消後當期仍可使用，期末歸還瓶身即結清；若未歸還，會自動轉回押金制計算。</p></details>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/plans-cards.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      HY.renderPlanCards(HY.$('#plan-cards'));
+      const items = HY.$('#c-items'), swaps = HY.$('#c-swaps'), price = HY.$('#c-price');
+      function calc() {
+        const n = +items.value, s = +swaps.value, avg = +price.value;
+        HY.$('#o-items').textContent = n; HY.$('#o-swaps').textContent = s; HY.$('#o-price').textContent = HY.nt(avg);
+        const usage = s * avg; // 每月內容物用量
+        const cost = { payg: HY.monthlyCost('payg', usage, s), lite: HY.monthlyCost('lite', usage, s), full: HY.monthlyCost('full', usage, s) };
+        const labels = { payg: '按次', lite: '輕享', full: '全享' };
+        const dep = { payg: HY.depositFor('payg', n), lite: HY.depositFor('lite', n), full: HY.depositFor('full', n) };
+        // 月支出相同時，選需付押金較少的方案
+        const better = (a, b) => cost[a] < cost[b] || (cost[a] === cost[b] && dep[a] <= dep[b]) ? a : b;
+        const best = Object.keys(cost).reduce(better);
+        const max = Math.max(...Object.values(cost));
+        HY.$('#calc-bars').innerHTML = Object.keys(cost).map(k => `
+          <div class="calc-row ${k === best ? 'best' : ''}"><span>${labels[k]}</span>
+            <span class="bar"><i style="width:${(cost[k] / max * 100).toFixed(1)}%"></i></span>
+            <span class="amt">${HY.nt(cost[k])}<small>${dep[k] ? `＋押金 ${HY.nt(dep[k])}` : '免押金'}</small></span></div>`).join('');
+        const second = Object.keys(cost).filter(k => k !== best).reduce(better);
+        const save = cost[second] - cost[best];
+        let note = save > 0
+          ? `以你的習慣，<b>${labels[best]}</b>最省，比${labels[second]}每月少 ${HY.nt(save)}。`
+          : `以你的習慣，<b>${labels[best]}</b>和${labels[second]}月支出相同（${HY.nt(cost[best])}），${dep[best] < dep[second] ? `但${labels[best]}要壓的押金較少。` : '可依需要的服務決定。'}`;
+        if (best === 'payg') note += ' 先用按次就很划算，不需要急著訂閱。';
+        if (dep[best]) note += ` 你用 ${n} 項，選${labels[best]}需先付可退押金 ${HY.nt(dep[best])}（歸還全額退）。`;
+        if (n >= 3 && best !== 'full') note += ` 品項較多時，全享 3 組免押金，可少壓 ${HY.nt(dep[best] - dep.full)} 押金。`;
+        HY.$('#calc-verdict').innerHTML = note;
+      }
+      [items, swaps, price].forEach(i => i.addEventListener('input', calc));
+      calc();
+    });
+  </script>
+</body>
+</html>

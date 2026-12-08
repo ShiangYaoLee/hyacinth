@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的瓶身｜HYACINTH 循環美妝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="page-hero" style="padding-bottom:24px">
+      <div class="container">
+        <span class="eyebrow">M5 · My Bottles</span>
+        <h1 id="hello">我的瓶身</h1>
+        <p>查看效期倒數、預約換瓶、歸還空瓶，或登記遺失。<span class="small">（示範帳號資料，可在頁尾重設）</span></p>
+      </div>
+    </section>
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="dash-top" id="dash-top"></div>
+        <div class="toolbar" style="margin-bottom:18px">
+          <h2 style="margin:0;font-size:1.5rem">持有中的瓶身 <span class="muted en" id="bottle-count"></span></h2>
+          <a class="link-arrow small" href="map.html?type=recycle">找最近的純回收站</a>
+        </div>
+        <div class="bottles" id="bottles"></div>
+
+        <div class="grid grid-2" style="margin-top:48px;align-items:start">
+          <div class="card-flat"><h3>預約與試色卡</h3><div id="bookings"></div></div>
+          <div class="card-flat"><h3>紀錄</h3><div class="history"><ul id="history"></ul></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const fmtDate = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+    const depositOf = (st, idx) => idx < HY.PLANS[st.plan].bottlesFree ? 0 : HY.DEPOSIT.body + HY.DEPOSIT.head;
+
+    function render() {
+      const st = HY.load(); const plan = HY.PLANS[st.plan];
+      HY.$('#hello').textContent = `${st.user}，你好`;
+      const plastic = st.returned * 2; // 每次歸還約減少 2 件塑膠包裝（瓶身＋外盒）
+      const creditLeft = Math.max(0, plan.credit - st.credit);
+      const held = st.bottles.reduce((a, b, i) => a + depositOf(st, i), 0);
+
+      // 方案卡＋升級提示
+      let side;
+      if (st.plan === 'payg') {
+        // 依手上瓶身的容量與效期，換算每月內容物用量與換瓶次數
+        const priceOf = b => (HY.product(b.product).sizes.find(z => z.ml === b.size) || HY.product(b.product).sizes[0]).price;
+        const usage = Math.round(st.bottles.reduce((a, b) => a + priceOf(b) * 30 / b.days, 0));
+        const swaps = Math.max(1, Math.round(st.bottles.reduce((a, b) => a + 30 / b.days, 0)));
+        const now = HY.monthlyCost('payg', usage, swaps);
+        const best = HY.monthlyCost('lite', usage, swaps) <= HY.monthlyCost('full', usage, swaps) ? 'lite' : 'full';
+        const save = now - HY.monthlyCost(best, usage, swaps);
+        side = save > 0
+          ? `<div class="upsell"><div><span class="tag tag-olive">省錢試算</span>
+              <p style="margin:12px 0 6px"><strong>改用${HY.PLANS[best].name}方案，每月約可省 ${HY.nt(save)}</strong></p>
+              <p class="small muted" style="margin:0">依你手上 ${st.bottles.length} 支瓶身的用量估算：每月內容物約 ${HY.nt(usage)}、換瓶約 ${swaps} 次，按次每月約 ${HY.nt(now)}。升級後手上瓶身押金 ${HY.nt(held)} 會自動轉為首月折抵。</p></div>
+              <a class="btn btn-olive" href="plans.html">比較方案</a></div>`
+          : `<div class="upsell"><div><span class="tag tag-olive">目前最划算</span><p style="margin:12px 0 0">以你的用量，按次就是最省的方式。</p></div><a class="btn btn-ghost" href="plans.html">看方案</a></div>`;
+      } else {
+        side = `<div class="upsell"><div><span class="tag tag-olive">${plan.name}會員福利</span>
+          <p style="margin:12px 0 0">${plan.bottlesFree} 組瓶身免押金・${plan.swaps}換瓶${st.plan === 'full' ? '・每年 1 次瓶頭遺失免扣款' : ''}</p></div>
+          <a class="btn btn-ghost" href="plans.html">管理方案</a></div>`;
+      }
+      HY.$('#dash-top').innerHTML = `
+        <div class="plan-card">
+          <span class="eyebrow" style="color:#3E4A26">目前方案</span>
+          <h2>${plan.name} <span class="en" style="font-size:.7em;color:#8A4529;font-style:italic">${plan.en}</span></h2>
+          ${plan.credit ? `
+            <div class="row" style="margin-top:14px"><span>本月內容物額度</span><span>剩 ${HY.nt(creditLeft)}／${HY.nt(plan.credit)}</span></div>
+            <div class="meter"><i style="width:${creditLeft / plan.credit * 100}%"></i></div>
+            <div class="row muted"><span>本月已換瓶 ${st.swapsUsed} 次</span><span>${plan.swaps}</span></div>`
+          : `<p class="muted" style="margin:10px 0 0">押金制・目前持有押金 ${HY.nt(held)}${st.refundBalance ? `・折抵金 ${HY.nt(st.refundBalance)}` : ''}</p>`}
+          <div class="impact">
+            <div><b>${st.bottles.length}</b>持有瓶身</div>
+            <div><b>${st.returned}</b>已歸還</div>
+            <div><b>${plastic}</b>減少塑膠包裝</div>
+          </div>
+        </div>${side}`;
+
+      // 瓶身卡片
+      HY.$('#bottle-count').textContent = `(${st.bottles.length})`;
+      HY.$('#bottles').innerHTML = st.bottles.length ? st.bottles.map((b, idx) => {
+        const p = HY.product(b.product); const left = HY.remainingDays(b);
+        const pct = Math.max(3, left / b.days * 100);
+        const cls = left <= 14 ? 'urgent' : left <= 30 ? 'soon' : '';
+        const shade = p.shades.find(s => s.name === b.shade) || p.shades[0];
+        const dep = depositOf(st, idx);
+        return `<article class="b-card">
+          <div class="top">
+            <div class="mini">${HY.productImg(p)}</div>
+            <div>
+              <span class="small muted">${b.id}</span>
+              <h3>${p.name}</h3>
+              <span class="small">${b.shade}・${b.size} ml</span>
+              <div class="acc"><span class="tag tag-copper">${HY.HEADS[b.head].name}</span><span class="tag">康寧玻璃瓶身</span></div>
+            </div>
+          </div>
+          <div class="expiry ${cls}">
+            <div class="lbl"><span>有效期限倒數</span><b>${left} 天</b></div>
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${b.days}" aria-valuenow="${left}"><i style="width:${pct}%"></i></div>
+            ${cls === 'urgent' ? '<p class="small" style="color:var(--danger);margin:6px 0 0">建議 5 天內預約換瓶</p>' : ''}
+          </div>
+          <div class="facts">
+            <span>押金<b>${dep ? HY.nt(dep) : '方案免押金'}</b></span>
+            <span>消毒履歷<b style="font-size:.8rem">${b.sterile}</b></span>
+            <span>本瓶已循環<b>${b.cyclesOfBottle} 次</b></span>
+            <span>開封日<b>${fmtDate(b.openedAt)}</b></span>
+          </div>
+          <div class="actions">
+            <button class="btn btn-sm" data-act="book" data-i="${idx}">預約換瓶</button>
+            <button class="btn btn-ghost btn-sm" data-act="return" data-i="${idx}">我要歸還</button>
+            <button class="text-btn full" data-act="lost" data-i="${idx}">配件／瓶身遺失登記</button>
+          </div>
+        </article>`;
+      }).join('') : `<div class="empty" style="grid-column:1/-1">目前沒有持有中的瓶身。<br><a class="link-arrow" href="catalog.html">逛逛美妝品</a></div>`;
+
+      // 預約與試色卡
+      const bk = st.bookings.map(b => {
+        const p = HY.product(b.product), s = HY.station(b.store);
+        return `<div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">
+          <div style="width:64px;flex:none;background:#fff;padding:4px;border-radius:8px">${HY.qrSVG(b.code)}</div>
+          <div class="small"><b>${p.name}</b> ${b.shade}・${b.ml}ml<br><span class="muted">${s.name}・${b.slot}</span><br>取貨碼 ${b.code}</div></div>`;
+      }).join('');
+      const tc = st.trialCard ? (() => {
+        const s = HY.station(st.trialCard.store);
+        return `<div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">
+          <div style="width:64px;flex:none;background:#fff;padding:4px;border-radius:8px">${HY.qrSVG(st.trialCard.code)}</div>
+          <div class="small"><span class="tag tag-copper">試色推薦卡</span><br>${st.trialCard.items.map(x => HY.product(x.p).name + ' ' + x.shade).join('、')}<br><span class="muted">${s.name}</span></div></div>`;
+      })() : '';
+      HY.$('#bookings').innerHTML = (tc + bk) || '<p class="muted small">還沒有預約。點瓶身卡片上的「預約換瓶」，或先做 <a href="quiz.html">30 秒問卷</a> 拿試色卡。</p>';
+      HY.$('#history').innerHTML = st.history.slice(0, 8).map(h => `<li><span><span class="muted small">${fmtDate(h.t)}</span>　${HY.esc(h.text)}</span><span style="white-space:nowrap">${h.amt}</span></li>`).join('');
+    }
+
+    /* ---------- 掃碼歸還 ---------- */
+    function returnFlow(idx) {
+      const st = HY.load(); const b = st.bottles[idx]; const p = HY.product(b.product);
+      const dep = depositOf(st, idx);
+      const stations = [...HY.STATIONS].sort((a, c) => (a.type === 'recycle' ? 0 : 1) - (c.type === 'recycle' ? 0 : 1));
+      let picked = null;
+      const body = HY.modal('歸還空瓶', `
+        <div class="modal-steps"><i class="on"></i><i></i><i></i></div>
+        <p class="small muted">步驟 1／3・選擇歸還據點（${p.name}・${b.id}）</p>
+        <div class="pick-list">${stations.map(s => {
+          const full = s.type === 'recycle' && HY.stationStatus(s) === 'full';
+          return `<button class="pick" data-s="${s.id}">
+            <span class="legend-dot" style="${s.type === 'store' ? 'background:var(--moss)' : `border:2.5px solid ${full ? 'var(--warn)' : 'var(--sage)'};background:#fff`}"></span>
+            <span>${s.name}<small>${s.district}區・${s.type === 'store' ? '合作門市' : full ? '即將額滿，可能需排隊' : '目前可投遞'}</small></span></button>`;
+        }).join('')}</div>
+        <button class="btn btn-block" id="rt-next" style="margin-top:16px" disabled>下一步：掃碼</button>`);
+      body.addEventListener('click', e => {
+        const pk = e.target.closest('.pick'); if (!pk) return;
+        HY.$$('.pick', body).forEach(x => x.classList.remove('on')); pk.classList.add('on');
+        picked = HY.station(pk.dataset.s); HY.$('#rt-next', body).disabled = false;
+      });
+      HY.$('#rt-next', body).addEventListener('click', () => {
+        body.innerHTML = `<div class="modal-steps"><i class="on"></i><i class="on"></i><i></i></div>
+          <p class="small muted">步驟 2／3・對準 ${HY.esc(picked.name)} 回收箱上的 QR Code</p>
+          <div class="scanner" id="scanner"><div class="frame">${HY.qrSVG(picked.id)}</div><div class="line"></div><div class="ok">✓ 掃碼成功，請投入瓶身</div></div>
+          <button class="btn btn-block" id="rt-scan">模擬掃碼</button>`;
+        HY.$('#rt-scan', body).addEventListener('click', e => {
+          e.target.disabled = true; e.target.textContent = '辨識中…';
+          setTimeout(() => { HY.$('#scanner', body).classList.add('done'); setTimeout(receipt, 900); }, 1200);
+        });
+      });
+      function receipt() {
+        let mode = 'credit';
+        const s2 = HY.load();
+        const totalPlastic = (s2.returned + 1) * 2;
+        body.innerHTML = `<div class="modal-steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+          <div class="center" style="margin-bottom:16px"><span class="tag tag-olive">歸還成功</span><h3 style="margin:12px 0 0">謝謝你，讓這支瓶身繼續循環</h3></div>
+          <div class="receipt">
+            <div class="line-item"><span>歸還據點</span><span>${HY.esc(picked.name)}</span></div>
+            <div class="line-item"><span>瓶身</span><span>${b.id}・${HY.esc(p.name)}</span></div>
+            <div class="line-item"><span>時間</span><span>${new Date().toLocaleString('zh-TW', { hour12: false })}</span></div>
+            <div class="line-item total"><span>${dep ? '押金退還' : '方案免押金'}</span><span>${dep ? HY.nt(dep) : '歸還即完成'}</span></div>
+          </div>
+          ${dep ? `<p class="small" style="margin:16px 0 8px">押金要怎麼處理？</p>
+            <div class="chips" id="rt-mode"><button class="chip on" data-m="credit">轉為下次換瓶折抵金（立即可用）</button><button class="chip" data-m="refund">退回原付款方式（3–5 工作天）</button></div>` : ''}
+          <div class="note-free" style="margin-top:18px">♲ 你已累計減少 <b>&nbsp;${totalPlastic}&nbsp;</b> 件塑膠包裝</div>
+          <button class="btn btn-block" id="rt-done">完成</button>`;
+        const m = HY.$('#rt-mode', body);
+        if (m) m.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; HY.$$('.chip', m).forEach(x => x.classList.remove('on')); c.classList.add('on'); mode = c.dataset.m; });
+        HY.$('#rt-done', body).addEventListener('click', () => {
+          const s3 = HY.load();
+          s3.bottles.splice(idx, 1); s3.returned += 1;
+          if (dep && mode === 'credit') s3.refundBalance += dep;
+          s3.history.unshift({ t: Date.now(), text: `於 ${picked.name} 歸還 ${p.name}`, amt: dep ? `+${HY.nt(dep)}${mode === 'credit' ? '（折抵金）' : ''}` : '—' });
+          HY.save(s3); HY.closeModal(); HY.toast('歸還完成'); render();
+        });
+      }
+    }
+
+    /* ---------- 遺失登記 ---------- */
+    function lostFlow(idx) {
+      const st = HY.load(); const b = st.bottles[idx]; const p = HY.product(b.product);
+      const dep = depositOf(st, idx) || HY.DEPOSIT.body + HY.DEPOSIT.head; // 免押金者仍以押金額作為扣款基準
+      const covered = depositOf(st, idx) === 0;
+      const protect = st.plan === 'full';
+      const body = HY.modal('配件／瓶身遺失登記', `
+        <p class="small muted">${p.name}・${b.id}。不需要填理由，勾選遺失的項目，系統會即時試算。</p>
+        <label class="check"><input type="radio" name="lost" value="all"> 整組遺失（瓶身＋${HY.HEADS[b.head].name}）<span class="amt">扣 ${HY.nt(HY.DEPOSIT.body + HY.DEPOSIT.head)}</span></label>
+        <label class="check"><input type="radio" name="lost" value="head"> 只有${HY.HEADS[b.head].name}遺失<span class="amt">扣 ${HY.nt(HY.DEPOSIT.head)}</span></label>
+        <div class="calc-box" id="lost-calc"></div>
+        <button class="btn btn-block" id="lost-go" disabled>確認送出並結案</button>`);
+      let sel = null, deduct = 0, refund = 0;
+      const calc = () => {
+        const base = sel === 'all' ? HY.DEPOSIT.body + HY.DEPOSIT.head : sel === 'head' ? HY.DEPOSIT.head : 0;
+        const waived = protect && sel === 'head';
+        deduct = waived ? 0 : base;
+        if (covered) {
+          refund = 0;
+          HY.$('#lost-calc', body).innerHTML = `
+            <div class="line-item"><span>方案免押金瓶身</span><span>—</span></div>
+            <div class="line-item"><span>遺失扣除額${waived ? '（全享年度保障）' : ''}</span><span>${HY.nt(deduct)}</span></div>
+            <div class="line-item eq"><span>${deduct ? '將於下期月費一併收取' : '本次不需付費'}</span><span>${HY.nt(deduct)}</span></div>`;
+        } else {
+          refund = dep - deduct;
+          HY.$('#lost-calc', body).innerHTML = `
+            <div class="line-item"><span>原押金</span><span>${HY.nt(dep)}</span></div>
+            <div class="line-item"><span>− 遺失扣除額${waived ? '（全享年度保障）' : ''}</span><span>${HY.nt(deduct)}</span></div>
+            <div class="line-item eq"><span>＝ 剩餘退還額</span><span>${HY.nt(refund)}</span></div>`;
+        }
+      };
+      body.addEventListener('change', e => { if (e.target.name === 'lost') { sel = e.target.value; HY.$('#lost-go', body).disabled = false; calc(); } });
+      HY.$('#lost-go', body).addEventListener('click', () => {
+        const s2 = HY.load(); s2.bottles.splice(idx, 1);
+        s2.history.unshift({ t: Date.now(), text: `遺失登記結案：${p.name}（${sel === 'all' ? '整組' : '瓶頭'}）`, amt: refund ? `+${HY.nt(refund)}` : deduct ? `−${HY.nt(deduct)}` : '—' });
+        s2.refundBalance += refund;
+        HY.save(s2); HY.closeModal(); HY.toast('已結案，租借狀態已解除'); render();
+      });
+      calc();
+    }
+
+    HY.$('#bottles').addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]'); if (!btn) return;
+      const i = +btn.dataset.i; const b = HY.load().bottles[i];
+      if (btn.dataset.act === 'book') HY.openBooking({ productId: b.product, shade: b.shade, size: b.size });
+      if (btn.dataset.act === 'return') returnFlow(i);
+      if (btn.dataset.act === 'lost') lostFlow(i);
+    });
+    // 預約完成後回到此頁時更新
+    document.addEventListener('click', e => { if (e.target.closest('.close-x')) setTimeout(render, 50); });
+    render();
+  });
+  </script>
+</body>
+</html>

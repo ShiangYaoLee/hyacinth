@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>30 秒推薦問卷｜HYACINTH 循環美妝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="section" style="padding-top:40px">
+    <div class="container">
+      <div class="quiz-shell" id="quiz"></div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const Q = [
+      { key: 'freq', title: '一週大概上妝幾天？', sub: '用來推算建議容量，避免用不完放到過期。', opts: [
+        { v: 'low', t: '1–2 天', s: '假日或重要場合才化妝' },
+        { v: 'mid', t: '3–5 天', s: '上班日會化淡妝' },
+        { v: 'high', t: '幾乎每天', s: '化妝是日常的一部分' },
+        { v: 'care', t: '很少化妝', s: '主要是日常保養' },
+      ]},
+      { key: 'pain', title: '過去用美妝品，最困擾你的是？', sub: '我們會依此調整瓶頭與容量建議。', opts: [
+        { v: 'expire', t: '常常用不完就過期', s: '抽屜裡一堆開過的瓶子' },
+        { v: 'shade', t: '色號常買錯', s: '網路上看跟實際差很多' },
+        { v: 'nozzle', t: '瓶口難用、倒不乾淨', s: '最後一點總是挖不出來' },
+        { v: 'plastic', t: '包裝太多塑膠', s: '想減少一次性垃圾' },
+      ]},
+      { key: 'cat', title: '最想先試哪一類？', sub: '先從一項開始，之後隨時可以加。', opts: [
+        { v: 'base', t: '底妝', s: '粉底液、妝前乳、遮瑕' },
+        { v: 'care', t: '保養精華', s: '精華液、化妝水、晚霜' },
+        { v: 'lip', t: '唇彩', s: '唇釉、唇露' },
+        { v: 'all', t: '都想試試', s: '幫我搭一組日常組合' },
+      ]},
+      { key: 'store', title: '找一間你想去試色的門市', sub: '每間合作門市都能試色、換瓶與歸還，之後也可以在地圖上更換。', stores: true,
+        opts: HY.STATIONS.filter(s => s.type === 'store').map(s => ({ v: s.id, t: s.name, s: `${s.district}區・${s.hours}` }))
+          .concat([{ v: 'any', t: '還不確定，先幫我挑一間', s: '之後可以在站點地圖上更換' }]) },
+    ];
+    const ans = {};
+    let i = 0;
+    const root = HY.$('#quiz');
+
+    function renderQ() {
+      const q = Q[i];
+      root.innerHTML = `<div class="fade-in">
+        <div class="progress"><i style="width:${(i + 1) / Q.length * 100}%"></i></div>
+        <div class="quiz-top"><button class="back-btn" ${i === 0 ? 'hidden' : ''}>← 上一題</button><span>${i + 1} / ${Q.length}</span></div>
+        <span class="eyebrow">30-second match</span>
+        <h1 class="q-title">${q.title}</h1>
+        <p class="muted">${q.sub}</p>
+        <div class="options ${q.stores ? 'stores' : ''}">
+          ${q.opts.map((o, n) => `<button class="opt ${ans[q.key] === o.v ? 'on' : ''}" data-v="${o.v}">
+            <span class="opt-n" aria-hidden="true">${q.stores ? (o.v === 'any' ? '?' : String.fromCharCode(65 + n)) : String.fromCharCode(65 + n)}</span>
+            <span><strong>${o.t}</strong>${o.s ? `<span>${o.s}</span>` : ''}</span></button>`).join('')}
+        </div></div>`;
+      HY.$('.back-btn', root).addEventListener('click', () => { i--; renderQ(); });
+      HY.$$('.opt', root).forEach(b => b.addEventListener('click', () => {
+        ans[q.key] = b.dataset.v;
+        HY.$$('.opt', root).forEach(x => x.classList.remove('on')); b.classList.add('on');
+        setTimeout(() => { if (i < Q.length - 1) { i++; renderQ(); } else renderResult(); }, 260);
+      }));
+    }
+
+    function recommend() {
+      const map = { base: ['foundation'], care: ['serum'], lip: ['lip'], all: ['foundation', 'serum'] };
+      let ids = map[ans.cat];
+      if (ans.freq === 'care' && ans.cat === 'base') ids = ['primer'];
+      const items = ids.map(id => {
+        const p = HY.product(id);
+        const big = ans.freq === 'high' && ans.pain !== 'expire';
+        const size = big ? p.sizes[p.sizes.length - 1] : p.sizes[0];
+        const shade = p.shades[Math.min(1, p.shades.length - 1)];
+        return { p, size, shade };
+      });
+      let plan = 'payg';
+      if (ans.cat === 'all' && ans.freq === 'high') plan = 'full';
+      else if (ans.freq === 'high' || (ans.cat === 'all' && ans.freq === 'mid')) plan = 'lite';
+      const store = HY.station(ans.store) || HY.STATIONS.find(s => s.type === 'store');
+      const extraSpatula = ans.pain === 'nozzle';
+      return { items, plan, store, extraSpatula };
+    }
+
+    function renderResult() {
+      const r = recommend();
+      const content = r.items.reduce((a, x) => a + x.size.price, 0);
+      const deposit = r.items.length * (HY.DEPOSIT.body + HY.DEPOSIT.head);
+      const plan = HY.PLANS[r.plan];
+      const code = 'TC-' + (ans.cat + ans.freq + ans.store).length + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const why = {
+        expire: '你常遇到用不完就過期，所以我們推薦較小容量，用完再換。',
+        shade: '色號常買錯？到門市實際試過再帶走，不需要先付款。',
+        nozzle: '瓶口難用的問題，我們加配了「剩量刮勺」，最後一點也能用完。',
+        plastic: '每一次換瓶，都少丟一個塑膠瓶。',
+      }[ans.pain];
+      root.innerHTML = `<div class="fade-in">
+        <span class="eyebrow">Your match</span>
+        <h1 class="q-title">你的專屬推薦</h1>
+        <p class="muted">${why}</p>
+        <div class="note-free">✓ 不需要先付款。帶著試色卡到門市試過，確認適合再決定。</div>
+        <div class="result-grid" style="margin-top:28px">
+          <div class="card">
+            ${r.items.map(x => `
+              <div class="rec-product" style="margin-bottom:18px">
+                <div class="bottle-box">${HY.productImg(x.p)}</div>
+                <div>
+                  <span class="tag tag-olive">${HY.CATS[x.p.cat]}</span>
+                  <h3 style="margin:8px 0 2px">${x.p.name}</h3>
+                  <p class="small muted" style="margin:0">${x.p.en}</p>
+                  <dl class="kv">
+                    <dt>建議容量</dt><dd>${x.size.ml} ml（約 ${Math.round(x.p.days * x.size.ml / x.p.sizes[x.p.sizes.length - 1].ml)} 天用量）</dd>
+                    <dt>建議色號</dt><dd>${x.shade.name}（門市試色確認）</dd>
+                    <dt>搭配瓶頭</dt><dd>${HY.HEADS[x.p.head].name}${r.extraSpatula ? '＋剩量刮勺' : ''}</dd>
+                  </dl>
+                </div>
+              </div>`).join('')}
+            <div class="calc-box">
+              <div class="line-item"><span>預估內容物費用</span><span>${HY.nt(content)}</span></div>
+              <div class="line-item"><span>瓶身＋瓶頭押金（歸還全額退）</span><span>${HY.nt(deposit)}</span></div>
+              <div class="line-item eq"><span>建議方案</span><span>${plan.name}${plan.price ? `・${HY.nt(plan.price)}／月` : ''}</span></div>
+            </div>
+            <p class="small muted" style="margin:0">${r.plan === 'payg' ? '先用按次試試就好，之後換瓶時網站會提醒你訂閱是否更省。' : `依你的使用頻率，${plan.name}方案含 ${HY.nt(plan.credit)} 內容物額度且免押金，會比按次更省。`} <a class="link-arrow" href="plans.html">看方案</a></p>
+          </div>
+
+          <div>
+            <div class="trial-card" id="trial-card">
+              <a class="logo" style="font-size:1.1rem">${HY.logoHTML()}</a>
+              <p class="small muted" style="margin:4px 0 18px">門市試色推薦卡</p>
+              <div class="row">
+                <div class="qr">${HY.qrSVG(code)}</div>
+                <div class="small">
+                  <div class="muted">推薦門市</div><b>${r.store.name}</b>
+                  <div class="muted" style="margin-top:8px">營業時間</div>${r.store.hours}
+                  <div class="muted" style="margin-top:8px">卡號</div><span style="letter-spacing:.08em">${code}</span>
+                </div>
+              </div>
+              <p class="small" style="margin:18px 0 0">到店出示此卡，店員會直接帶你試：${r.items.map(x => x.p.name + ' ' + x.shade.name).join('、')}</p>
+            </div>
+            <div class="grid" style="gap:10px;margin-top:16px">
+              <button class="btn btn-block" id="save-card">儲存門市試色推薦卡</button>
+              <a class="btn btn-ghost btn-block" href="map.html?type=store&focus=${r.store.id}">查看推薦門市位置</a>
+              <button class="text-btn" id="redo">重新填寫問卷</button>
+            </div>
+          </div>
+        </div></div>`;
+      HY.$('#save-card').addEventListener('click', e => {
+        const st = HY.load();
+        st.trialCard = { code, store: r.store.id, items: r.items.map(x => ({ p: x.p.id, shade: x.shade.name, ml: x.size.ml })), plan: r.plan, t: Date.now() };
+        HY.save(st);
+        e.target.textContent = '✓ 已儲存到「我的瓶身」'; e.target.disabled = true;
+        HY.toast('試色卡已儲存，到門市出示即可');
+      });
+      HY.$('#redo').addEventListener('click', () => { i = 0; Object.keys(ans).forEach(k => delete ans[k]); renderQ(); });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    renderQ();
+  });
+  </script>
+</body>
+</html>
