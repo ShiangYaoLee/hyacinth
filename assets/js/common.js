@@ -70,11 +70,16 @@
     </svg>`;
   };
 
-  /* ---------- 產品實拍照（assets/img/）----------
-     統一用 45° 照片，依商品類型替換（目前不依產品換色）：
-     底妝 → 粉底液照、保養精華 → 精華噴霧照、唇彩 → 唇膏照 */
+  /* ---------- 產品實拍照（assets/img/），CAT_IMG 為依類型的備援 ---------- */
   HY.CAT_IMG = { base: 'assets/img/angle-pump.jpg', care: 'assets/img/angle-spray.jpg', lip: 'assets/img/angle-brush.jpg' };
-  HY.productImg = p => `<img class="prod-photo" src="${HY.CAT_IMG[p.cat] || HY.CAT_IMG.base}" alt="${HY.esc(p.name)} 玻璃瓶身" loading="lazy">`;
+  // 商品照依 HY.PRODUCT_IMG（data.js）：有傳色號就用該色號的圖，否則用列表圖；沒設定的退回依類型
+  HY.productImg = (p, shade) => {
+    const m = (HY.PRODUCT_IMG || {})[p.id] || {};
+    const i = shade ? p.shades.indexOf(shade) : -1;
+    const f = (m.shades && i >= 0 && m.shades[i]) || m.card;
+    const src = f ? `assets/img/${f}.jpg` : (HY.CAT_IMG[p.cat] || HY.CAT_IMG.base);
+    return `<img class="prod-photo" src="${src}" alt="${HY.esc(p.name)}${shade ? ' ' + HY.esc(shade.name) : ''} 玻璃瓶身" loading="lazy">`;
+  };
 
   /* ---------- 假 QR Code（依 seed 產生，固定樣式） ---------- */
   HY.qrSVG = function (seed = 'HY') {

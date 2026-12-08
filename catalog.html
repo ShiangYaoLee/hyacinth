@@ -80,7 +80,7 @@
       const plan = HY.PLANS[st.plan];
       function draw() {
         body.innerHTML = `
-          <div class="pd-photo">${HY.productImg(p)}<span class="cap">${size.ml} ml</span></div>
+          <div class="pd-photo">${HY.productImg(p, shade)}<span class="cap">${shade.name}・${size.ml} ml</span></div>
           <div class="badges">
             <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6"/></svg><span><b>康寧玻璃材質</b><br>Gorilla® Glass</span></div>
             <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><b>高溫醫療級消毒</b><br>121°C 履歷可查</span></div>

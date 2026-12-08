@@ -143,6 +143,18 @@ HY.PRODUCTS = [
   },
 ];
 
+/* 商品照（assets/img/*.jpg）：card＝列表與預設圖；shades＝依色號順序切換的詳情圖（沒有就用 card） */
+HY.PRODUCT_IMG = {
+  foundation: { card: 'angle-pump', shades: ['p-base-light', 'p-base-mid', 'p-base-tan', 'angle-pump'] },
+  primer: { card: 'p-base-light' },
+  concealer: { card: 'p-base-mid', shades: ['p-base-light', 'p-base-mid'] },
+  serum: { card: 'angle-spray' },
+  toner: { card: 'p-serum-teal' },
+  cream: { card: 'p-serum-clear' },
+  lip: { card: 'angle-brush', shades: ['angle-brush', 'angle-brush', 'p-lip-pink', 'p-lip-pink'] },
+  tint: { card: 'p-lip-pink', shades: ['p-lip-pink', 'angle-brush'] },
+};
+
 HY.REVIEWS = {
   default: [
     { name: '小安', skin: ['混合肌', '敏感'], cycles: 3, stars: 5, text: '本來很怕共用瓶，看了消毒履歷編號才敢試。玻璃瓶很有份量，放在梳妝台好看。' },

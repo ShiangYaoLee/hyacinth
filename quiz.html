@@ -109,7 +109,7 @@
           <div class="card">
             ${r.items.map(x => `
               <div class="rec-product" style="margin-bottom:18px">
-                <div class="bottle-box">${HY.productImg(x.p)}</div>
+                <div class="bottle-box">${HY.productImg(x.p, x.shade)}</div>
                 <div>
                   <span class="tag tag-olive">${HY.CATS[x.p.cat]}</span>
                   <h3 style="margin:8px 0 2px">${x.p.name}</h3>
