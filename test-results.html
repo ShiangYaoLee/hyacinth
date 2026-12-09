@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>可用性測試結果彙整｜HYACINTH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .tr-wrap{padding-top:120px;padding-bottom:80px}
+    .tr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 26px}
+    .tr-bar .sp{flex:1}
+    .tr-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+    .tr-sum .k{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+    .tr-sum .k b{display:block;font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:500;color:var(--terra);line-height:1.2}
+    .tr-sum .k span{font-size:.82rem;color:var(--muted)}
+    .tr-sum .k em{font-style:normal;font-size:.78rem;color:var(--moss);letter-spacing:.06em}
+    .tr-tbl{width:100%;border-collapse:collapse;background:var(--paper);border-radius:16px;overflow:hidden;font-size:.86rem}
+    .tr-tbl th,.tr-tbl td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    .tr-tbl th{background:var(--bg-2);font-weight:500;white-space:nowrap}
+    .tr-tbl td.n{text-align:right;white-space:nowrap}
+    .tr-scroll{overflow-x:auto;margin-bottom:30px}
+    .tr-h{font-size:1.25rem;margin:34px 0 12px}
+    .tr-del{border:0;background:none;color:var(--muted);font-size:.8rem;text-decoration:underline}
+    details.ev{font-size:.78rem;color:var(--muted)} details.ev ol{margin:6px 0 0;padding-left:1.4em;max-height:220px;overflow:auto}
+    .tr-empty{background:var(--paper);border-radius:18px;padding:30px;text-align:center;color:var(--muted)}
+    .tr-help{background:var(--sage-lt);border-radius:18px;padding:18px 22px;font-size:.9rem;line-height:1.9}
+    .tr-help code{background:var(--paper);padding:2px 6px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container tr-wrap">
+    <span class="eyebrow">Usability test · results</span>
+    <h1>可用性測試結果彙整</h1>
+    <p class="muted">資料只存在這台電腦的瀏覽器。在不同電腦測試時，請各自「匯出 JSON」再在這裡「匯入」合併。</p>
+
+    <div class="tr-help">
+      <b>開始一位受測者：</b>開啟 <code id="tr-link">index.html?test=1&amp;p=P1&amp;v=V1</code>（P1 換成受測者代號；V2 測試時把 v=V1 改成 v=V2）。網址參數會自動隱藏，並重設示範資料。<br>
+      <b>任務一：</b>首頁 → 30 秒推薦 → 選中山區門市 → 預約明天 14:00–17:00 試色。<br>
+      <b>任務二：</b>首頁 → 我的瓶身 → 快用完的粉底液 → 預約忠孝敦化、後天 19:00–21:00 換瓶（原色號容量）。<br>
+      每個任務結束後各答 1 題 SEQ，兩個任務都完成後填 SUS、UEQ-S 與開放題。
+    </div>
+
+    <div class="tr-bar" id="tr-start"></div>
+    <div class="tr-bar" id="tr-remote"></div>
+    <details class="tr-help" style="background:var(--paper);margin-bottom:10px">
+      <summary><b>貼上遠端受測者傳回的結果文字</b>（以 HYACINTH-TEST: 開頭）</summary>
+      <textarea id="tr-paste" class="input" style="min-height:90px;margin-top:10px" placeholder="HYACINTH-TEST:[{…}]（可一次貼多段）"></textarea>
+      <button class="btn btn-sm" id="tr-paste-go" style="margin-top:8px">匯入</button>
+    </details>
+
+    <div class="tr-bar">
+      <label class="small">版本 <select id="tr-ver" class="input" style="width:auto;display:inline-block;padding:6px 10px"></select></label>
+      <span class="sp"></span>
+      <button class="btn btn-sm" id="tr-csv">匯出 CSV（Excel）</button>
+      <button class="btn btn-ghost btn-sm" id="tr-json">匯出 JSON</button>
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer">匯入 JSON<input type="file" id="tr-import" accept=".json" hidden></label>
+    </div>
+
+    <div id="tr-out"></div>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const RKEY = 'hy_test_results';
+    const TASKS = [{ id: 'T1', name: '任務一：預約到店試色' }, { id: 'T2', name: '任務二：預約換瓶取得 QR' }];
+    const UEQ = ['阻礙的–支持的', '複雜的–簡單的', '沒效率的–有效率的', '令人混淆的–清楚的', '無聊的–令人興奮的', '無趣的–有趣的', '傳統的–創新的', '普通的–前衛的'];
+    const load = () => { try { return (JSON.parse(localStorage.getItem(RKEY)) || []).filter(r => r.tasks); } catch (e) { return []; } };
+    const saveAll = a => localStorage.setItem(RKEY, JSON.stringify(a));
+    const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+    const sd = a => { if (a.length < 2) return NaN; const m = avg(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+    const f = (n, d = 1) => isNaN(n) ? '—' : n.toFixed(d);
+    const susGrade = s => s >= 80.3 ? 'A（優良）' : s >= 68 ? 'B–C（高於平均）' : s >= 51 ? 'D（低於平均）' : 'F（差）';
+    const ueqLvl = v => v > 0.8 ? '正向' : v < -0.8 ? '負向' : '中性';
+    const fmtT = s => isNaN(s) ? '—' : s >= 60 ? `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒` : `${Math.round(s)} 秒`;
+    const doneTxt = t => t.done ? (t.correct ? '是' : '是（內容有誤）') : '否';
+    const verSel = HY.$('#tr-ver'), out = HY.$('#tr-out');
+    HY.$('#tr-link').textContent = location.href.replace(/test-results\.html.*$/, '') + 'index.html?test=1&p=P1&v=V1';
+    // 主持人快速開始：點代號直接進入測試
+    const startBar = HY.$('#tr-start');
+    const drawStart = () => {
+      const ver = startBar.dataset.ver || 'V1';
+      const done = new Set(load().filter(r => r.ver === ver).map(r => r.pid));
+      startBar.innerHTML = `<b class="small">開始測試：</b>
+        ${['V1', 'V2'].map(x => `<button class="chip ${x === ver ? 'on' : ''}" data-ver="${x}">${x}</button>`).join('')}
+        <span class="small muted" style="margin:0 4px">→</span>
+        ${['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'PILOT'].map(p => `<a class="btn btn-sm ${done.has(p) ? 'btn-ghost' : ''}" href="index.html?test=1&p=${p}&v=${ver}">${p}${done.has(p) ? ' ✓' : ''}</a>`).join('')}`;
+      HY.$$('[data-ver]', startBar).forEach(b => b.onclick = () => { startBar.dataset.ver = b.dataset.ver; drawStart(); });
+    };
+    drawStart();
+
+    // 遠端：複製給同學的專屬連結（r=1 → 結束時請他下載／複製結果傳回）
+    const remoteBar = HY.$('#tr-remote');
+    const base = location.href.replace(/test-results\.html.*$/, '');
+    const drawRemote = () => {
+      const ver = startBar.dataset.ver || 'V1';
+      remoteBar.innerHTML = `<b class="small">複製遠端連結（${ver}）：</b>
+        ${['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].map(p => `<button class="chip" data-link="${base}index.html?test=1&r=1&p=${p}&v=${ver}">${p}</button>`).join('')}
+        <span class="small muted">每位同學給不同代號</span>`;
+      HY.$$('[data-link]', remoteBar).forEach(b => b.onclick = async () => {
+        try { await navigator.clipboard.writeText(b.dataset.link); HY.toast(`已複製 ${b.textContent} 的連結`); }
+        catch (e) { prompt('請複製這個連結：', b.dataset.link); }
+      });
+    };
+    drawRemote();
+    startBar.addEventListener('click', e => { if (e.target.closest('[data-ver]')) drawRemote(); });
+
+    const mergeIn = (inc) => {
+      inc = inc.filter(r => r && r.id && r.tasks);
+      const cur = load(); const ids = new Set(cur.map(r => r.id));
+      const add = inc.filter(r => !ids.has(r.id));
+      saveAll(cur.concat(add)); HY.toast(`已匯入 ${add.length} 筆（略過重複 ${inc.length - add.length} 筆）`); render(); drawStart();
+    };
+    HY.$('#tr-paste-go').onclick = () => {
+      const raw = HY.$('#tr-paste').value;
+      const parts = raw.split('HYACINTH-TEST:').map(s => s.trim()).filter(Boolean);
+      try { mergeIn(parts.flatMap(p => JSON.parse(p))); HY.$('#tr-paste').value = ''; }
+      catch (e) { HY.toast('文字格式不正確，請確認有完整複製'); }
+    };
+
+    function tstats(rs, i) {
+      const ts = rs.map(r => r.tasks[i]).filter(Boolean);
+      const t = ts.filter(x => x.done).map(x => x.time);
+      return {
+        rate: ts.length ? ts.filter(x => x.done && x.correct).length / ts.length * 100 : NaN,
+        rateAny: ts.length ? ts.filter(x => x.done).length / ts.length * 100 : NaN,
+        time: avg(t), timeSd: sd(t), seq: avg(ts.map(x => x.seq)),
+        off: avg(ts.map(x => x.offPages || 0)), closes: avg(ts.map(x => x.modalCloses || 0)),
+      };
+    }
+    function stats(rs) {
+      return {
+        n: rs.length, sus: avg(rs.map(r => r.sus)), susSd: sd(rs.map(r => r.sus)),
+        prag: avg(rs.map(r => r.ueqPrag)), hed: avg(rs.map(r => r.ueqHed)), all: avg(rs.map(r => r.ueqAll)),
+        t: TASKS.map((_, i) => tstats(rs, i)),
+      };
+    }
+
+    function render() {
+      const all = load();
+      const vers = [...new Set(all.map(r => r.ver))].sort();
+      const cv = verSel.value;
+      verSel.innerHTML = ['全部', ...vers].map(v => `<option ${v === cv ? 'selected' : ''}>${v}</option>`).join('');
+      const v = verSel.value;
+      const rs = all.filter(r => v === '全部' || r.ver === v);
+      if (!rs.length) { out.innerHTML = '<div class="tr-empty">還沒有測試資料。</div>'; return; }
+      const s = stats(rs);
+
+      let cmp = '';
+      if (vers.includes('V1') && vers.includes('V2')) {
+        const a = stats(all.filter(r => r.ver === 'V1')), b = stats(all.filter(r => r.ver === 'V2'));
+        const d = (x, y, dd = 1, unit = '') => isNaN(x) || isNaN(y) ? '—' : `${y - x >= 0 ? '+' : ''}${(y - x).toFixed(dd)}${unit}`;
+        const row = (name, x, y, fmt, dd, unit) => `<tr><td>${name}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${d(x, y, dd, unit)}</td></tr>`;
+        const pct = x => f(x, 0) + '%', n1 = x => f(x), n2 = x => f(x, 2);
+        cmp = `<h2 class="tr-h">V1 與 V2 比較（對應報告第十二節）</h2><div class="tr-scroll"><table class="tr-tbl">
+          <tr><th>指標</th><th>V1（N=${a.n}）</th><th>V2（N=${b.n}）</th><th>變化</th></tr>
+          ${TASKS.map((t, i) => row(`${t.name}｜完成率`, a.t[i].rate, b.t[i].rate, pct, 0, ' 個百分點')
+            + row(`${t.name}｜平均時間`, a.t[i].time, b.t[i].time, fmtT, 0, ' 秒')
+            + row(`${t.name}｜SEQ`, a.t[i].seq, b.t[i].seq, n1, 1, '')
+            + row(`${t.name}｜中途關閉對話框`, a.t[i].closes, b.t[i].closes, n1, 1, '')).join('')}
+          ${row('SUS 平均', a.sus, b.sus, n1, 1, '')}
+          ${row('UEQ-S 整體', a.all, b.all, n2, 2, '')}
+          ${row('UEQ-S 實用品質', a.prag, b.prag, n2, 2, '')}
+          ${row('UEQ-S 享樂品質', a.hed, b.hed, n2, 2, '')}
+        </table></div>`;
+      }
+
+      const taskCell = (t) => `${HY.esc(t.note || '')}
+        <div class="small muted">路徑：${HY.esc(t.path || '')}${t.offList ? `<br>偏離頁面：${HY.esc(t.offList)}` : ''}${t.modalCloses ? `<br>中途關閉對話框 ${t.modalCloses} 次` : ''}${t.rereads ? `<br>重看任務 ${t.rereads} 次` : ''}${t.pauses ? `<br>停頓：${HY.esc(t.pauses)}` : ''}${t.booked ? `<br>預約：${HY.esc((HY.station(t.booked.store) || {}).name || '')}・${HY.esc(t.booked.slot)}${t.booked.shade ? `・${HY.esc(t.booked.shade)} ${t.booked.ml}ml` : ''}` : ''}</div>
+        <details class="ev"><summary>操作紀錄（${t.events.length} 筆）</summary><ol>${t.events.map(e => `<li>${(e.t / 1000).toFixed(1)}s｜${HY.esc(e.page)}｜${HY.esc(e.type)}${e.label ? '「' + HY.esc(e.label) + '」' : ''}${e.slot ? ' ' + HY.esc(e.slot) : ''}</li>`).join('')}</ol></details>`;
+
+      out.innerHTML = `
+        <div class="tr-sum">
+          <div class="k"><b>${s.n}</b><span>受測人數 N</span></div>
+          <div class="k"><b>${f(s.sus)}</b><span>SUS 平均（SD ${f(s.susSd)}）・${susGrade(s.sus)}</span></div>
+          <div class="k"><b>${f(s.all, 2)}</b><span>UEQ-S 整體（−3～+3）・${ueqLvl(s.all)}<br>實用 ${f(s.prag, 2)}／享樂 ${f(s.hed, 2)}</span></div>
+        </div>
+        <div class="tr-sum">
+          ${TASKS.map((t, i) => `
+            <div class="k"><em>${t.name}</em><b>${f(s.t[i].rate, 0)}%</b><span>完成率（內容正確）・有完成：${f(s.t[i].rateAny, 0)}%</span></div>
+            <div class="k"><em>${t.name}</em><b>${fmtT(s.t[i].time)}</b><span>平均時間（SD ${f(s.t[i].timeSd, 0)} 秒，僅計完成者）・SEQ ${f(s.t[i].seq)}／7</span></div>`).join('')}
+        </div>
+        ${cmp}
+        ${TASKS.map((t, i) => `
+        <h2 class="tr-h">原始測試紀錄｜${t.name}（對應報告第五／十節）</h2>
+        <div class="tr-scroll"><table class="tr-tbl">
+          <tr><th>受測者</th><th>版本</th><th>任務完成</th><th>完成時間</th><th>SEQ</th><th>主要錯誤／卡點</th><th>SUS</th><th>UEQ-S</th><th>最困難的是什麼？</th>${i === 0 ? '<th></th>' : ''}</tr>
+          ${rs.map(r => { const k = r.tasks[i] || { events: [] }; return `<tr>
+            <td>${HY.esc(r.pid)}<div class="small muted">${HY.esc(r.bg || '')}</div></td><td>${HY.esc(r.ver)}</td>
+            <td>${doneTxt(k)}</td><td class="n">${fmtT(k.time)}</td><td class="n">${k.seq ?? '—'}</td>
+            <td>${taskCell(k)}</td>
+            <td class="n">${f(r.sus)}</td>
+            <td class="n">${f(r.ueqAll, 2)}<div class="small muted">實用 ${f(r.ueqPrag, 2)}<br>享樂 ${f(r.ueqHed, 2)}</div></td>
+            <td>${HY.esc(r.hard)}${r.more ? `<div class="small muted">其他：${HY.esc(r.more)}</div>` : ''}</td>
+            ${i === 0 ? `<td><button class="tr-del" data-id="${r.id}">刪除</button></td>` : ''}</tr>`; }).join('')}
+        </table></div>`).join('')}
+
+        <h2 class="tr-h">UEQ-S 構面分數</h2>
+        <div class="tr-scroll"><table class="tr-tbl">
+          <tr><th>構面</th>${rs.map(r => `<th>${HY.esc(r.pid)}</th>`).join('')}<th>平均</th></tr>
+          <tr><td>實用品質（題 1–4）</td>${rs.map(r => `<td class="n">${f(r.ueqPrag, 2)}</td>`).join('')}<td class="n"><b>${f(s.prag, 2)}</b></td></tr>
+          <tr><td>享樂品質（題 5–8）</td>${rs.map(r => `<td class="n">${f(r.ueqHed, 2)}</td>`).join('')}<td class="n"><b>${f(s.hed, 2)}</b></td></tr>
+          <tr><td>整體</td>${rs.map(r => `<td class="n">${f(r.ueqAll, 2)}</td>`).join('')}<td class="n"><b>${f(s.all, 2)}</b></td></tr>
+        </table></div>
+
+        <h2 class="tr-h">量表原始作答（附錄 B／D）</h2>
+        <div class="tr-scroll"><table class="tr-tbl">
+          <tr><th>受測者</th><th>SEQ1</th><th>SEQ2</th>${Array.from({ length: 10 }, (_, i) => `<th>SUS${i + 1}</th>`).join('')}${UEQ.map((_, i) => `<th title="${UEQ[i]}">UEQ${i + 1}</th>`).join('')}</tr>
+          ${rs.map(r => `<tr><td>${HY.esc(r.pid)}（${HY.esc(r.ver)}）</td>${r.tasks.map(t => `<td class="n">${t.seq ?? ''}</td>`).join('')}${r.susRaw.map(x => `<td class="n">${x}</td>`).join('')}${r.ueqRaw.map(x => `<td class="n">${x}</td>`).join('')}</tr>`).join('')}
+        </table></div>
+        <p class="small muted">SEQ：每個任務後 1 題，1＝非常困難、7＝非常容易（常模平均約 5.5）。SUS：1–5 分，奇數題（正向）得分＝作答−1，偶數題（反向）得分＝5−作答，總和×2.5。UEQ-S：1–7 分換算為 −3～+3；${UEQ.map((x, i) => `${i + 1}. ${x}`).join('、')}。UEQ-S 判讀：&gt; 0.8 正向、−0.8～0.8 中性、&lt; −0.8 負向。</p>`;
+      HY.$$('.tr-del', out).forEach(b => b.onclick = () => {
+        if (!confirm('確定刪除這筆紀錄？刪除後無法復原（建議先匯出 JSON 備份）。')) return;
+        saveAll(load().filter(r => r.id !== b.dataset.id)); render();
+      });
+    }
+
+    const download = (name, text, type) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    };
+    const stamp = () => new Date().toISOString().slice(0, 10);
+    HY.$('#tr-csv').onclick = () => {
+      const v = verSel.value; const rs = load().filter(r => v === '全部' || r.ver === v);
+      const tHead = n => [`T${n}完成`, `T${n}內容正確`, `T${n}時間(秒)`, `T${n}SEQ`, `T${n}路徑`, `T${n}偏離頁面`, `T${n}中途關閉對話框`, `T${n}重看任務`, `T${n}點擊數`, `T${n}停頓`, `T${n}主持人觀察`];
+      const tRow = t => [t.done ? '是' : '否', t.correct ? '是' : '否', t.time, t.seq, t.path, t.offList, t.modalCloses, t.rereads, t.clicks, t.pauses, t.note];
+      const head = ['受測者', '版本', '日期', '背景', ...tHead(1), ...tHead(2), 'SUS', 'UEQ實用', 'UEQ享樂', 'UEQ整體',
+        ...Array.from({ length: 10 }, (_, i) => 'SUS' + (i + 1)), ...UEQ.map((x, i) => `UEQ${i + 1} ${x}`), '最困難的是什麼', '其他建議'];
+      const q = x => `"${String(x ?? '').replace(/"/g, '""')}"`;
+      const rows = rs.map(r => [r.pid, r.ver, r.date.slice(0, 16).replace('T', ' '), r.bg, ...tRow(r.tasks[0]), ...tRow(r.tasks[1]),
+        r.sus, r.ueqPrag, r.ueqHed, r.ueqAll, ...r.susRaw, ...r.ueqRaw, r.hard, r.more].map(q).join(','));
+      download(`HYACINTH_usability_${v}_${stamp()}.csv`, '﻿' + [head.map(q).join(','), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
+    };
+    HY.$('#tr-json').onclick = () => download(`HYACINTH_usability_${stamp()}.json`, JSON.stringify(load(), null, 1), 'application/json');
+    HY.$('#tr-import').onchange = e => {
+      const file = e.target.files[0]; if (!file) return;
+      file.text().then(t => mergeIn(JSON.parse(t))).catch(() => HY.toast('檔案格式不正確'));
+      e.target.value = '';
+    };
+    verSel.onchange = render;
+    render();
+  });
+  </script>
+</body>
+</html>

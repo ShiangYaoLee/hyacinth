@@ -19,6 +19,7 @@
   <footer id="site-footer"></footer>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/common.js"></script>
+  <script src="assets/js/test.js"></script>
   <script>
   document.addEventListener('DOMContentLoaded', () => {
     const Q = [
@@ -145,6 +146,7 @@
             </div>
             <div class="grid" style="gap:10px;margin-top:16px">
               <button class="btn btn-block" id="save-card">儲存門市試色推薦卡</button>
+              <button class="btn btn-ghost btn-block" id="book-trial">預約到店試色時段</button>
               <a class="btn btn-ghost btn-block" href="map.html?type=store&focus=${r.store.id}">查看推薦門市位置</a>
               <button class="text-btn" id="redo">重新填寫問卷</button>
             </div>
@@ -157,7 +159,10 @@
         e.target.textContent = '✓ 已儲存到「我的瓶身」'; e.target.disabled = true;
         HY.toast('試色卡已儲存，到門市出示即可');
       });
-      HY.$('#redo').addEventListener('click', () => { i = 0; Object.keys(ans).forEach(k => delete ans[k]); renderQ(); });
+      HY.$('#book-trial').addEventListener('click', () => HY.openTrialBooking({
+        storeId: r.store.id, code, items: r.items.map(x => `${x.p.name} ${x.shade.name}`),
+      }));
+      HY.$('#redo').addEventListener('click',() => { i = 0; Object.keys(ans).forEach(k => delete ans[k]); renderQ(); });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     renderQ();

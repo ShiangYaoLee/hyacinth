@@ -248,8 +248,55 @@
           </div>
           <a class="btn btn-block" href="bottles.html">前往我的瓶身</a>
         </div>`;
+      if (HY.testEvent) HY.testEvent('swap_booked', { store: s.id, slot: sel.slot, product: p.id, shade: sh, ml: sel.ml });
     });
     fillShades();
+  };
+
+  /* ---------- 預約到店試色（問卷結果頁） ---------- */
+  HY.openTrialBooking = function ({ storeId, items = [], code } = {}) {
+    const stores = HY.STATIONS.filter(s => s.type === 'store');
+    const sel = { storeId: storeId || stores[0].id, slot: null };
+    const days = HY.timeSlots();
+    const body = HY.modal('預約到店試色', `
+      <div class="modal-steps"><i class="on"></i><i></i></div>
+      <div class="form-row"><label for="tr-s">試色門市</label>
+        <select id="tr-s" class="input">${stores.map(s => `<option value="${s.id}">${s.name}（${s.district}）</option>`).join('')}</select></div>
+      <div class="form-row"><label>到店時段</label>
+        <div id="tr-slots">${days.map((d, di) => `<div class="small muted" style="margin:8px 0 6px">${d.day}</div>
+          <div class="chips">${d.slots.map((s, si) => `<button type="button" class="chip" data-slot="${d.day} ${s}" ${di === 0 && si < 1 ? 'disabled style="opacity:.35"' : ''}>${s}</button>`).join('')}</div>`).join('')}</div></div>
+      <div class="calc-box small">
+        <div class="line-item"><span>試色品項</span><span>${items.map(x => HY.esc(x)).join('、') || '現場由店員推薦'}</span></div>
+        <div class="line-item"><span>費用</span><span>試色免費，不需先付款</span></div>
+      </div>
+      <button class="btn btn-block" id="tr-go" disabled>確認預約試色</button>`);
+    const sSel = HY.$('#tr-s', body);
+    sSel.value = sel.storeId;
+    HY.$('#tr-slots', body).addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+      HY.$$('#tr-slots .chip', body).forEach(c => c.classList.remove('on')); b.classList.add('on');
+      sel.slot = b.dataset.slot; HY.$('#tr-go', body).disabled = false;
+    });
+    HY.$('#tr-go', body).addEventListener('click', () => {
+      const s = HY.station(sSel.value);
+      const st = HY.load();
+      st.trialBooking = { code: code || 'TC-' + Math.random().toString(36).slice(2, 7).toUpperCase(), store: s.id, slot: sel.slot, items, t: Date.now() };
+      HY.save(st);
+      body.innerHTML = `<div class="modal-steps"><i class="on"></i><i class="on"></i></div>
+        <div class="center" id="trial-done">
+          <span class="tag tag-olive">試色預約成功</span>
+          <h3 style="margin:14px 0 4px">到店出示 QR，店員會直接帶你試色</h3>
+          <p class="muted small">${HY.esc(s.name)}・${HY.esc(sel.slot)}</p>
+          <div style="width:180px;margin:0 auto 14px;background:#fff;padding:10px;border-radius:12px">${HY.qrSVG(st.trialBooking.code)}</div>
+          <p class="small">試色卡號 <b style="letter-spacing:.1em">${st.trialBooking.code}</b></p>
+          <div class="calc-box small" style="text-align:left">
+            <div class="line-item"><span>門市地址</span><span>${HY.esc(s.addr)}</span></div>
+            <div class="line-item"><span>交通</span><span>${HY.esc(s.mrt || '')}</span></div>
+          </div>
+          <button class="btn btn-block" onclick="HY.closeModal()">完成</button>
+        </div>`;
+      if (HY.testEvent) HY.testEvent('trial_booked', { store: s.id, slot: sel.slot });
+    });
   };
 
   /* ---------- 頁首 / 頁尾 ---------- */
