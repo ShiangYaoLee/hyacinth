@@ -110,7 +110,11 @@ body.home main { margin-top: -86px; }
   .nav-links a { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 1rem; }
   .menu-btn { display: block; }
   .nav-actions .btn-ghost { display: none; }
+  /* V2：手機也保留「我的瓶身」圖示按鈕 */
+  .nav-actions .nav-bottles { display: inline-flex; padding: 8px 10px; }
+  .nav-actions .nav-bottles span { display: none; }
 }
+@media (max-width: 420px) { .hide-s { display: none; } }
 
 /* ---------- 按鈕 ---------- */
 .btn {
@@ -331,8 +335,11 @@ details.faq p { color: var(--muted); padding-bottom: 20px; margin: 0; }
 .p-card .info { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
 .p-card .cat { font-size: .75rem; color: var(--sage); letter-spacing: .12em; }
 .p-card .pname { font-family: var(--serif); font-weight: 600; font-size: 1.02rem; margin: 2px 0 6px; }
-.p-card .swatches { display: flex; gap: 5px; margin: 4px 0 10px; }
-.p-card .swatches i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.08); }
+/* 色號小圓點（與首頁資訊圖表的 .swatches 分開命名，避免被動畫樣式隱藏） */
+.p-card .name-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
+.p-card .name-row .pname { margin: 0; }
+.p-card .p-swatches { display: flex; gap: 6px; flex: none; }
+.p-card .p-swatches i { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.1) inset, 0 0 0 2px var(--paper), 0 0 0 3px var(--line); }
 .p-card .bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; font-size: .88rem; }
 .p-card .price { font-weight: 600; }
 .p-card .rating { color: var(--muted); font-size: .8rem; }
@@ -793,3 +800,44 @@ details.faq p { color: var(--muted); padding-bottom: 20px; margin: 0; }
   .hero-bend { top: auto; bottom: 56px; height: 34vh; opacity: .9; }
   .hero-full .inner { margin-bottom: 0; padding-top: 108px; padding-bottom: 36vh; }
 }
+
+/* =========================================================
+   V2 修正（依 2026-12-09 V1 可用性測試）
+   ========================================================= */
+/* 修正 2：首頁單一主要入口 */
+.hero-full .btn-hero { padding: 16px 30px; font-size: 1.02rem; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 22px; white-space: normal; text-align: left; }
+.hero-full .btn-hero small { font-size: .78rem; color: var(--terra); letter-spacing: .08em; }
+.hero-links { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.hero-links a { color: #FAF8F4; font-size: .92rem; text-decoration: none; border-bottom: 1px solid rgba(250,248,244,.45); align-self: flex-start; padding-bottom: 2px; }
+.hero-links a:hover { border-color: #FAF8F4; }
+.hero-full .hero-ctas { align-items: center; gap: 22px; }
+.nav-bottles { gap: 6px; }
+.nav-bottles.on { background: var(--sand); }
+
+/* 修正 1：問卷結果已保存提示、頁內方案比較 */
+.restore-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--apricot-lt); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 22px; font-size: .92rem; }
+.restore-bar .text-btn { font-weight: 500; }
+.inline-plans { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 14px; background: var(--paper); }
+.inline-plans summary { cursor: pointer; padding: 12px 0; font-weight: 500; color: var(--terra); }
+.inline-plans table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.inline-plans th, .inline-plans td { padding: 7px 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.inline-plans thead th { border-top: 0; }
+.inline-plans tbody th { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.inline-plans th.rec { color: var(--terra); }
+.inline-plans th small { display: inline-block; margin-left: 4px; font-size: .7rem; background: var(--terra); color: #fff; border-radius: 99px; padding: 1px 7px; }
+.inline-plans thead th { white-space: nowrap; }
+.inline-plans p { padding-bottom: 12px; }
+
+/* 修正 3：我的瓶身資訊分層 */
+.urgent-bar { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--apricot-lt); border-left: 4px solid var(--terra); border-radius: var(--radius-sm); padding: 14px 18px; margin-bottom: 14px; }
+.b-card.urgent { border-color: var(--terra); box-shadow: 0 0 0 1px var(--terra) inset; }
+.tag-urgent { background: var(--terra); color: #fff; border-color: var(--terra); }
+.expiry .lbl { align-items: baseline; }
+.expiry .days { font-family: var(--serif-en); font-size: 2rem; line-height: 1; font-weight: 500; }
+.expiry .days small { font-family: var(--sans); font-size: .8rem; font-weight: 400; }
+.expiry.urgent .days { color: var(--terra); }
+.b-card .actions { margin-top: 6px; }
+.b-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; font-size: .88rem; }
+.b-more summary { cursor: pointer; color: var(--muted); }
+.b-more[open] summary { margin-bottom: 10px; }
+.b-more .facts { margin: 10px 0 8px; }

@@ -16,17 +16,19 @@
       <div class="container">
         <span class="eyebrow">M5 · My Bottles</span>
         <h1 id="hello">我的瓶身</h1>
-        <p>查看效期倒數、預約換瓶、歸還空瓶，或登記遺失。<span class="small">（示範帳號資料，可在頁尾重設）</span></p>
+        <p>查看換瓶建議、預約換瓶、歸還空瓶，或登記遺失。<span class="small">（示範帳號資料，可在頁尾重設）</span></p>
       </div>
     </section>
     <section class="section" style="padding-top:0">
       <div class="container">
-        <div class="dash-top" id="dash-top"></div>
+        <!-- V2：先看「快用完」提醒與瓶身，方案資訊移到瓶身下方（V1 測試 P3：資訊過多、效期不明顯） -->
+        <div id="urgent"></div>
         <div class="toolbar" style="margin-bottom:18px">
           <h2 style="margin:0;font-size:1.5rem">持有中的瓶身 <span class="muted en" id="bottle-count"></span></h2>
           <a class="link-arrow small" href="map.html?type=recycle">找最近的純回收站</a>
         </div>
         <div class="bottles" id="bottles"></div>
+        <div class="dash-top" id="dash-top" style="margin-top:48px"></div>
 
         <div class="grid grid-2" style="margin-top:48px;align-items:start">
           <div class="card-flat"><h3>預約與試色卡</h3><div id="bookings"></div></div>
@@ -43,6 +45,15 @@
   document.addEventListener('DOMContentLoaded', () => {
     const fmtDate = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
     const depositOf = (st, idx) => idx < HY.PLANS[st.plan].bottlesFree ? 0 : HY.DEPOSIT.body + HY.DEPOSIT.head;
+    // V2（D 方案）：卡片只留「快用完」標籤，建議換瓶時間與有效期限收進「詳細資訊」
+    // b.days＝依使用頻率估算可用天數；有效期限＝開封後 12 個月（PAO）
+    const DAYMS = 86400000;
+    const swapTip = b => {
+      const d = new Date(b.openedAt + b.days * DAYMS);
+      const part = d.getDate() <= 10 ? '上旬' : d.getDate() <= 20 ? '中旬' : '下旬';
+      return `${d.getMonth() + 1} 月${part}`;
+    };
+    const expiryOf = b => { const d = new Date(b.openedAt); d.setMonth(d.getMonth() + 12); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
     function render() {
       const st = HY.load(); const plan = HY.PLANS[st.plan];
@@ -90,38 +101,44 @@
 
       // 瓶身卡片
       HY.$('#bottle-count').textContent = `(${st.bottles.length})`;
-      HY.$('#bottles').innerHTML = st.bottles.length ? st.bottles.map((b, idx) => {
-        const p = HY.product(b.product); const left = HY.remainingDays(b);
-        const pct = Math.max(3, left / b.days * 100);
-        const cls = left <= 14 ? 'urgent' : left <= 30 ? 'soon' : '';
+      // V2：依剩餘天數排序，最快用完的排第一（data-i 仍對應原本的索引）
+      const sorted = st.bottles.map((b, idx) => ({ b, idx, left: HY.remainingDays(b) })).sort((x, y) => x.left - y.left);
+      const urgent = sorted.filter(x => x.left <= 14);
+      HY.$('#urgent').innerHTML = urgent.map(({ b, idx, left }) => `
+        <div class="urgent-bar"><span><b>${HY.product(b.product).name}</b> ${b.shade}・${b.size} ml　快用完了，可以預約換新瓶</span>
+          <button class="btn btn-sm" data-act="book" data-i="${idx}">預約換瓶</button></div>`).join('');
+      HY.$('#bottles').innerHTML = st.bottles.length ? sorted.map(({ b, idx, left }) => {
+        const p = HY.product(b.product);
+        const cls = left <= 14 ? 'urgent' : '';
         const shade = p.shades.find(s => s.name === b.shade) || p.shades[0];
         const dep = depositOf(st, idx);
-        return `<article class="b-card">
+        // V2：卡片只外露 品名色號／剩餘天數／主要按鈕，其餘收進「詳細資訊」
+        return `<article class="b-card ${cls}">
           <div class="top">
             <div class="mini">${HY.productImg(p, shade)}</div>
             <div>
-              <span class="small muted">${b.id}</span>
+              ${cls === 'urgent' ? '<span class="tag tag-urgent">快用完</span>' : ''}
               <h3>${p.name}</h3>
               <span class="small">${b.shade}・${b.size} ml</span>
-              <div class="acc"><span class="tag tag-copper">${HY.HEADS[b.head].name}</span><span class="tag">康寧玻璃瓶身</span></div>
             </div>
-          </div>
-          <div class="expiry ${cls}">
-            <div class="lbl"><span>有效期限倒數</span><b>${left} 天</b></div>
-            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${b.days}" aria-valuenow="${left}"><i style="width:${pct}%"></i></div>
-            ${cls === 'urgent' ? '<p class="small" style="color:var(--danger);margin:6px 0 0">建議 5 天內預約換瓶</p>' : ''}
-          </div>
-          <div class="facts">
-            <span>押金<b>${dep ? HY.nt(dep) : '方案免押金'}</b></span>
-            <span>消毒履歷<b style="font-size:.8rem">${b.sterile}</b></span>
-            <span>本瓶已循環<b>${b.cyclesOfBottle} 次</b></span>
-            <span>開封日<b>${fmtDate(b.openedAt)}</b></span>
           </div>
           <div class="actions">
             <button class="btn btn-sm" data-act="book" data-i="${idx}">預約換瓶</button>
             <button class="btn btn-ghost btn-sm" data-act="return" data-i="${idx}">我要歸還</button>
-            <button class="text-btn full" data-act="lost" data-i="${idx}">配件／瓶身遺失登記</button>
           </div>
+          <details class="b-more">
+            <summary>詳細資訊</summary>
+            <div class="acc"><span class="tag tag-copper">${HY.HEADS[b.head].name}</span><span class="tag">康寧玻璃瓶身</span><span class="tag">${b.id}</span></div>
+            <div class="facts">
+              <span>建議換瓶<b>${swapTip(b)}</b></span>
+              <span>有效期限<b>${expiryOf(b)}</b></span>
+              <span>押金<b>${dep ? HY.nt(dep) : '方案免押金'}</b></span>
+              <span>消毒履歷<b style="font-size:.8rem">${b.sterile}</b></span>
+              <span>本瓶已循環<b>${b.cyclesOfBottle} 次</b></span>
+              <span>開封日<b>${fmtDate(b.openedAt)}</b></span>
+            </div>
+            <button class="text-btn" data-act="lost" data-i="${idx}">配件／瓶身遺失登記</button>
+          </details>
         </article>`;
       }).join('') : `<div class="empty" style="grid-column:1/-1">目前沒有持有中的瓶身。<br><a class="link-arrow" href="catalog.html">逛逛美妝品</a></div>`;
 
@@ -136,7 +153,8 @@
         const s = HY.station(st.trialCard.store);
         return `<div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">
           <div style="width:64px;flex:none;background:#fff;padding:4px;border-radius:8px">${HY.qrSVG(st.trialCard.code)}</div>
-          <div class="small"><span class="tag tag-copper">試色推薦卡</span><br>${st.trialCard.items.map(x => HY.product(x.p).name + ' ' + x.shade).join('、')}<br><span class="muted">${s.name}</span></div></div>`;
+          <div class="small" style="flex:1"><span class="tag tag-copper">試色推薦卡</span><br>${st.trialCard.items.map(x => HY.product(x.p).name + ' ' + x.shade).join('、')}<br><span class="muted">${s.name}</span>
+            ${st.trialBooking ? `<br><b>已預約 ${HY.esc(st.trialBooking.slot)}</b>` : `<br><button class="btn btn-sm" id="tc-book" style="margin-top:8px">預約試色時段</button>`}</div></div>`;
       })() : '';
       HY.$('#bookings').innerHTML = (tc + bk) || '<p class="muted small">還沒有預約。點瓶身卡片上的「預約換瓶」，或先做 <a href="quiz.html">30 秒問卷</a> 拿試色卡。</p>';
       HY.$('#history').innerHTML = st.history.slice(0, 8).map(h => `<li><span><span class="muted small">${fmtDate(h.t)}</span>　${HY.esc(h.text)}</span><span style="white-space:nowrap">${h.amt}</span></li>`).join('');
@@ -242,15 +260,25 @@
       calc();
     }
 
-    HY.$('#bottles').addEventListener('click', e => {
+    // V2：試色卡可直接預約，不用回去重填問卷（V1 測試 P4）
+    HY.$('#bookings').addEventListener('click', e => {
+      if (!e.target.closest('#tc-book')) return;
+      const tc = HY.load().trialCard;
+      HY.openTrialBooking({ storeId: tc.store, code: tc.code, items: tc.items.map(x => `${HY.product(x.p).name} ${x.shade}`) });
+    });
+    const onAct = e => {
       const btn = e.target.closest('[data-act]'); if (!btn) return;
       const i = +btn.dataset.i; const b = HY.load().bottles[i];
       if (btn.dataset.act === 'book') HY.openBooking({ productId: b.product, shade: b.shade, size: b.size });
       if (btn.dataset.act === 'return') returnFlow(i);
       if (btn.dataset.act === 'lost') lostFlow(i);
+    };
+    HY.$('#bottles').addEventListener('click', onAct);
+    HY.$('#urgent').addEventListener('click', onAct);
+    // 預約完成後回到此頁時更新（關閉鈕、試色「完成」鈕、點背景關閉）
+    document.addEventListener('click', e => {
+      if (e.target.closest('.close-x') || e.target.id === 'hy-modal' || (e.target.closest('#trial-done') && e.target.closest('.btn'))) setTimeout(render, 50);
     });
-    // 預約完成後回到此頁時更新
-    document.addEventListener('click', e => { if (e.target.closest('.close-x')) setTimeout(render, 50); });
     render();
   });
   </script>

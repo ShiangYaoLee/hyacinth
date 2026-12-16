@@ -312,8 +312,9 @@
         <li class="only-m"><a href="bottles.html" class="${active === 'bottles.html' ? 'active' : ''}">我的瓶身</a></li>
       </ul>
       <div class="nav-actions">
-        <a class="btn btn-ghost btn-sm" href="bottles.html">我的瓶身</a>
-        <a class="btn btn-sm" href="quiz.html">開始試色</a>
+        <a class="btn btn-ghost btn-sm nav-bottles ${active === 'bottles.html' ? 'on' : ''}" href="bottles.html" aria-label="我的瓶身">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2.5" width="6" height="4" rx="1"/><rect x="6" y="6.5" width="12" height="15" rx="2.5"/><path d="M9 12h6"/></svg><span>我的瓶身</span></a>
+        <a class="btn btn-sm" href="quiz.html"><span class="hide-s">30 秒</span>專屬推薦</a>
         <button class="menu-btn" aria-label="開啟選單" aria-expanded="false"><span></span><span></span><span></span></button>
       </div></div>`;
   }

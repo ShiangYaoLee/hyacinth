@@ -58,8 +58,8 @@
           <div class="shot"><span class="tag">${HY.HEADS[p.head].name}</span>${HY.productImg(p)}</div>
           <div class="info">
             <span class="cat">${HY.CATS[p.cat]}</span>
-            <span class="pname">${p.name}</span>
-            <span class="swatches">${p.shades.map(s => `<i style="background:${s.color}" title="${s.name}"></i>`).join('')}</span>
+            <span class="name-row"><span class="pname">${p.name}</span>
+              <span class="p-swatches" aria-label="${p.shades.length} 個色號：${p.shades.map(s => s.name).join('、')}">${p.shades.map(s => `<i style="background:${s.color}" title="${s.name}"></i>`).join('')}</span></span>
             <span class="bottom"><span class="price">${HY.nt(p.sizes[0].price)} 起</span><span class="rating">★ ${p.rating}（${p.count}）</span></span>
           </div>
         </button>`).join('') : '<div class="empty" style="grid-column:1/-1">沒有符合條件的品項，換個篩選試試。</div>';

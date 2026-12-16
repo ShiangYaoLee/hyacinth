@@ -38,7 +38,7 @@
     <p class="muted">資料只存在這台電腦的瀏覽器。在不同電腦測試時，請各自「匯出 JSON」再在這裡「匯入」合併。</p>
 
     <div class="tr-help">
-      <b>開始一位受測者：</b>開啟 <code id="tr-link">index.html?test=1&amp;p=P1&amp;v=V1</code>（P1 換成受測者代號；V2 測試時把 v=V1 改成 v=V2）。網址參數會自動隱藏，並重設示範資料。<br>
+      <b>開始一位受測者：</b>開啟 <code id="tr-link">index.html?test=1&amp;p=P1&amp;v=V2</code>（P1 換成受測者代號；目前預設為 V2 測試，V1 快照在 v1/ 資料夾）。網址參數會自動隱藏，並重設示範資料。<br>
       <b>任務一：</b>首頁 → 30 秒推薦 → 選中山區門市 → 預約明天 14:00–17:00 試色。<br>
       <b>任務二：</b>首頁 → 我的瓶身 → 快用完的粉底液 → 預約忠孝敦化、後天 19:00–21:00 換瓶（原色號容量）。<br>
       每個任務結束後各答 1 題 SEQ，兩個任務都完成後填 SUS、UEQ-S 與開放題。
@@ -81,11 +81,11 @@
     const fmtT = s => isNaN(s) ? '—' : s >= 60 ? `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒` : `${Math.round(s)} 秒`;
     const doneTxt = t => t.done ? (t.correct ? '是' : '是（內容有誤）') : '否';
     const verSel = HY.$('#tr-ver'), out = HY.$('#tr-out');
-    HY.$('#tr-link').textContent = location.href.replace(/test-results\.html.*$/, '') + 'index.html?test=1&p=P1&v=V1';
+    HY.$('#tr-link').textContent = location.href.replace(/test-results\.html.*$/, '') + 'index.html?test=1&p=P1&v=V2';
     // 主持人快速開始：點代號直接進入測試
     const startBar = HY.$('#tr-start');
     const drawStart = () => {
-      const ver = startBar.dataset.ver || 'V1';
+      const ver = startBar.dataset.ver || 'V2';
       const done = new Set(load().filter(r => r.ver === ver).map(r => r.pid));
       startBar.innerHTML = `<b class="small">開始測試：</b>
         ${['V1', 'V2'].map(x => `<button class="chip ${x === ver ? 'on' : ''}" data-ver="${x}">${x}</button>`).join('')}
@@ -99,7 +99,7 @@
     const remoteBar = HY.$('#tr-remote');
     const base = location.href.replace(/test-results\.html.*$/, '');
     const drawRemote = () => {
-      const ver = startBar.dataset.ver || 'V1';
+      const ver = startBar.dataset.ver || 'V2';
       remoteBar.innerHTML = `<b class="small">複製遠端連結（${ver}）：</b>
         ${['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].map(p => `<button class="chip" data-link="${base}index.html?test=1&r=1&p=${p}&v=${ver}">${p}</button>`).join('')}
         <span class="small muted">每位同學給不同代號</span>`;
@@ -128,12 +128,19 @@
       const ts = rs.map(r => r.tasks[i]).filter(Boolean);
       const t = ts.filter(x => x.done).map(x => x.time);
       return {
-        rate: ts.length ? ts.filter(x => x.done && x.correct).length / ts.length * 100 : NaN,
+        // 完成率依測試包規則：完成、內容正確、且 5 分鐘（300 秒）內
+        rate: ts.length ? ts.filter(x => x.done && x.correct && x.time <= 300).length / ts.length * 100 : NaN,
+        clicks: avg(ts.map(x => x.clicks || 0)),
         rateAny: ts.length ? ts.filter(x => x.done).length / ts.length * 100 : NaN,
         time: avg(t), timeSd: sd(t), seq: avg(ts.map(x => x.seq)),
         off: avg(ts.map(x => x.offPages || 0)), closes: avg(ts.map(x => x.modalCloses || 0)),
       };
     }
+    // V1（2026-12-09，P1–P5）彙整數字，出自 02_V1測試結果與報告草稿.md；中途關閉對話框未彙整故留空
+    const V1_BASE = {
+      n: 5, sus: 87.0, prag: 1.75, hed: 2.50, all: 2.13,
+      t: [{ rate: 80, time: 184.5, clicks: 17.2, seq: 6.0, closes: NaN }, { rate: 100, time: 53.7, clicks: 7.4, seq: 5.6, closes: NaN }],
+    };
     function stats(rs) {
       return {
         n: rs.length, sus: avg(rs.map(r => r.sus)), susSd: sd(rs.map(r => r.sus)),
@@ -153,15 +160,18 @@
       const s = stats(rs);
 
       let cmp = '';
-      if (vers.includes('V1') && vers.includes('V2')) {
-        const a = stats(all.filter(r => r.ver === 'V1')), b = stats(all.filter(r => r.ver === 'V2'));
+      if (vers.includes('V2')) {
+        // 這個網域沒有 V1 原始紀錄時（例如 V1 在 localhost 測、V2 在線上測），改用 V1 報告的彙整數字當基準
+        const hasV1 = vers.includes('V1');
+        const a = hasV1 ? stats(all.filter(r => r.ver === 'V1')) : V1_BASE, b = stats(all.filter(r => r.ver === 'V2'));
         const d = (x, y, dd = 1, unit = '') => isNaN(x) || isNaN(y) ? '—' : `${y - x >= 0 ? '+' : ''}${(y - x).toFixed(dd)}${unit}`;
         const row = (name, x, y, fmt, dd, unit) => `<tr><td>${name}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${d(x, y, dd, unit)}</td></tr>`;
         const pct = x => f(x, 0) + '%', n1 = x => f(x), n2 = x => f(x, 2);
         cmp = `<h2 class="tr-h">V1 與 V2 比較（對應報告第十二節）</h2><div class="tr-scroll"><table class="tr-tbl">
-          <tr><th>指標</th><th>V1（N=${a.n}）</th><th>V2（N=${b.n}）</th><th>變化</th></tr>
-          ${TASKS.map((t, i) => row(`${t.name}｜完成率`, a.t[i].rate, b.t[i].rate, pct, 0, ' 個百分點')
+          <tr><th>指標</th><th>V1（N=${a.n}${hasV1 ? '' : '，報告彙整數字'}）</th><th>V2（N=${b.n}）</th><th>變化</th></tr>
+          ${TASKS.map((t, i) => row(`${t.name}｜完成率（5 分鐘內）`, a.t[i].rate, b.t[i].rate, pct, 0, ' 個百分點')
             + row(`${t.name}｜平均時間`, a.t[i].time, b.t[i].time, fmtT, 0, ' 秒')
+            + row(`${t.name}｜平均點擊`, a.t[i].clicks, b.t[i].clicks, n1, 1, ' 次')
             + row(`${t.name}｜SEQ`, a.t[i].seq, b.t[i].seq, n1, 1, '')
             + row(`${t.name}｜中途關閉對話框`, a.t[i].closes, b.t[i].closes, n1, 1, '')).join('')}
           ${row('SUS 平均', a.sus, b.sus, n1, 1, '')}

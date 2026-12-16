@@ -89,12 +89,17 @@
       return { items, plan, store, extraSpatula };
     }
 
-    function renderResult() {
+    function renderResult(restored) {
       const r = recommend();
       const content = r.items.reduce((a, x) => a + x.size.price, 0);
       const deposit = r.items.length * (HY.DEPOSIT.body + HY.DEPOSIT.head);
       const plan = HY.PLANS[r.plan];
-      const code = 'TC-' + (ans.cat + ans.freq + ans.store).length + Math.random().toString(36).slice(2, 6).toUpperCase();
+      // V2：問卷結果自動保存，離開再回來不用重填（V1 測試 P1、P4 回饋）
+      const stQ = HY.load();
+      const code = (restored && stQ.quiz && stQ.quiz.code) || 'TC-' + (ans.cat + ans.freq + ans.store).length + Math.random().toString(36).slice(2, 6).toUpperCase();
+      if (!restored) { stQ.quiz = { ans: { ...ans }, code, t: Date.now() }; HY.save(stQ); }
+      const savedAt = new Date((stQ.quiz && stQ.quiz.t) || Date.now());
+      const PK = ['payg', 'lite', 'full'];
       const why = {
         expire: '你常遇到用不完就過期，所以我們推薦較小容量，用完再換。',
         shade: '色號常買錯？到門市實際試過再帶走，不需要先付款。',
@@ -102,6 +107,7 @@
         plastic: '每一次換瓶，都少丟一個塑膠瓶。',
       }[ans.pain];
       root.innerHTML = `<div class="fade-in">
+        ${restored ? `<div class="restore-bar"><span>這是你 ${savedAt.getMonth() + 1}/${savedAt.getDate()} 填寫的推薦結果，已自動保存，可以直接預約試色。</span><button class="text-btn" id="redo-top">重新填寫</button></div>` : ''}
         <span class="eyebrow">Your match</span>
         <h1 class="q-title">你的專屬推薦</h1>
         <p class="muted">${why}</p>
@@ -127,7 +133,18 @@
               <div class="line-item"><span>瓶身＋瓶頭押金（歸還全額退）</span><span>${HY.nt(deposit)}</span></div>
               <div class="line-item eq"><span>建議方案</span><span>${plan.name}${plan.price ? `・${HY.nt(plan.price)}／月` : ''}</span></div>
             </div>
-            <p class="small muted" style="margin:0">${r.plan === 'payg' ? '先用按次試試就好，之後換瓶時網站會提醒你訂閱是否更省。' : `依你的使用頻率，${plan.name}方案含 ${HY.nt(plan.credit)} 內容物額度且免押金，會比按次更省。`} <a class="link-arrow" href="plans.html">看方案</a></p>
+            <p class="small muted" style="margin:0">${r.plan === 'payg' ? '先用按次試試就好，之後換瓶時網站會提醒你訂閱是否更省。' : `依你的使用頻率，${plan.name}方案含 ${HY.nt(plan.credit)} 內容物額度且免押金，會比按次更省。`}</p>
+            <details class="inline-plans">
+              <summary>比較三種方案</summary>
+              <table><thead><tr><th></th>${PK.map(k => `<th class="${k === r.plan ? 'rec' : ''}">${HY.PLANS[k].name}${k === r.plan ? '<small>推薦</small>' : ''}</th>`).join('')}</tr></thead>
+                <tbody>
+                  <tr><th>月費</th>${PK.map(k => `<td>${HY.PLANS[k].price ? HY.nt(HY.PLANS[k].price) : '無'}</td>`).join('')}</tr>
+                  <tr><th>免押金瓶身</th>${PK.map(k => `<td>${HY.PLANS[k].bottlesFree ? HY.PLANS[k].bottlesFree + ' 組' : '—'}</td>`).join('')}</tr>
+                  <tr><th>內容物額度</th>${PK.map(k => `<td>${HY.PLANS[k].credit ? HY.nt(HY.PLANS[k].credit) : '按量計費'}</td>`).join('')}</tr>
+                  <tr><th>換瓶</th>${PK.map(k => `<td>${HY.PLANS[k].swaps}</td>`).join('')}</tr>
+                </tbody></table>
+              <p class="small muted" style="margin:10px 0 0">試色不需要先選方案，到門市試過再決定。<a class="link-arrow" href="plans.html">完整方案說明</a></p>
+            </details>
           </div>
 
           <div>
@@ -162,10 +179,15 @@
       HY.$('#book-trial').addEventListener('click', () => HY.openTrialBooking({
         storeId: r.store.id, code, items: r.items.map(x => `${x.p.name} ${x.shade.name}`),
       }));
-      HY.$('#redo').addEventListener('click',() => { i = 0; Object.keys(ans).forEach(k => delete ans[k]); renderQ(); });
+      const redo = () => { const s0 = HY.load(); delete s0.quiz; HY.save(s0); i = 0; Object.keys(ans).forEach(k => delete ans[k]); renderQ(); };
+      HY.$('#redo').addEventListener('click', redo);
+      if (HY.$('#redo-top')) HY.$('#redo-top').addEventListener('click', redo);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    renderQ();
+    // 有保存的結果就直接顯示（?redo=1 可強制重填）
+    const saved = HY.load().quiz;
+    if (saved && saved.ans && HY.param('redo') !== '1') { Object.assign(ans, saved.ans); i = Q.length - 1; renderResult(true); }
+    else renderQ();
   });
   </script>
 </body>
